@@ -6,6 +6,37 @@ Status: P10 automated checks green; first real engine run exposed a trailing-sla
 
 ## Resume checkpoint
 
+2026-11-08 D-034 second live run — Clube da Luta "failed" while its bytes were complete:
+- The download itself succeeded: the whole 3-file torrent is on disk
+  (`tape-store/a086ce4a…/Fight Club (1999) [1080p]/`), the .mp4 finalized read-only
+  at its full 1,987,772,924 bytes, and the last bytes read back as real mp4
+  metadata ("… with GPAC 0.4.6-"), not a sparse hole.
+- What failed was our completion test. The pinned engine ends a full-body `GET
+  /<hash>/<idx>` at its last complete block — it served 1,987,575,808 bytes,
+  197,116 short — while still advertising `Content-Length: 1987772924`. The
+  native drain compared bytes read with that length and returned `read-failed`
+  (engine log: `status=200 duration_ms=660017 bytes=1987575808`, then a retry
+  829 ms later with the same byte count). Verity's single-file torrent served its
+  exact length, which is why only this one broke.
+- Fix (`src-tauri/src/tape_download.rs`): a short end is no longer terminal. The
+  remaining bytes are read with `Range: bytes=<read-offset>-` and counted
+  normally, requiring a `206` whose `Content-Range` starts exactly at the offset
+  reached; at most `MAX_RESUMES = 4` resumes. A read TIMEOUT still fails straight
+  away — retrying a stall behind a dead swarm would multiply `READ_TIMEOUT` — and
+  so does a resume answered `200` or with a wrong start offset, so a byte count
+  can never skip or repeat data. `check_eof` became unreachable and was removed.
+- Tests (`tape_download`): 13 pass, including the new
+  `a_short_body_resumes_from_the_read_offset_and_completes` and
+  `a_resume_that_does_not_start_at_the_read_offset_fails`, plus the existing
+  idle-timeout, unsolicited-206 and size-ceiling cases. Mutation evidence,
+  restored: shifting the resume offset by one byte fails the fixture's
+  `Range: bytes=3-` assertion.
+- Gates: `cargo test --manifest-path src-tauri/Cargo.toml` exit 0, 63 passed /
+  2 ignored; `cargo clippy … -D warnings` exit 0; `cargo fmt --check` exit 0;
+  `npm run tauri -- build --no-bundle` exit 0, binary refreshed.
+- **Next task:** relaunch so hydration retries the failed row once; the tail read
+  should complete and the row flip to `ready` without re-downloading 1.9 GB.
+
 2026-11-08 D-034 first live run — every tape download failed: engine origin mismatch:
 - The owner's first real run (release binary, `LOCADORA_TAPE_DIAGNOSTICS=1`)
   produced `ensure` followed 17 ms later by `problem engine-unavailable` for every

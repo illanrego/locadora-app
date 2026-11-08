@@ -16,6 +16,8 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const READ_TIMEOUT: Duration = Duration::from_secs(120);
 const TOTAL_TIMEOUT: Duration = Duration::from_secs(48 * 60 * 60);
 const PROGRESS_INTERVAL: Duration = Duration::from_secs(1);
+/** Bounded tail resumes: one short end is normal, a loop is not. */
+const MAX_RESUMES: usize = 4;
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -103,17 +105,6 @@ impl DownloadProgress {
         }
         self.read_bytes = next;
         Ok(())
-    }
-
-    fn check_eof(&self) -> Result<(), DownloadError> {
-        if self
-            .total_bytes
-            .is_some_and(|total| self.read_bytes != total)
-        {
-            Err(DownloadErrorCode::ReadFailed.into())
-        } else {
-            Ok(())
-        }
     }
 }
 
@@ -232,6 +223,39 @@ fn response_total(response: &reqwest::Response) -> Result<Option<u64>, DownloadE
     Ok(total)
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum Stopped {
+    /// The engine ended the response itself: a short body is worth resuming.
+    Eof,
+    /// The read timed out behind a dead swarm: fail immediately.
+    Timeout,
+    /// A transport failure part-way through the body.
+    Broken,
+}
+
+/// A resumed answer must continue exactly where the short read stopped, or the
+/// byte count would silently skip or repeat data.
+fn check_resume(response: &reqwest::Response, offset: u64) -> Result<(), DownloadError> {
+    if response.status().as_u16() != 206 {
+        return Err(DownloadErrorCode::ReadFailed.into());
+    }
+    let range = response
+        .headers()
+        .get(reqwest::header::CONTENT_RANGE)
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or_default();
+    // `bytes <start>-<end>/<total>`.
+    let start = range
+        .strip_prefix("bytes ")
+        .and_then(|rest| rest.split_once('/'))
+        .and_then(|(span, _total)| span.split_once('-'))
+        .and_then(|(start, _end)| start.parse::<u64>().ok());
+    if start != Some(offset) {
+        return Err(DownloadErrorCode::ReadFailed.into());
+    }
+    Ok(())
+}
+
 impl Download {
     async fn run(
         mut self,
@@ -264,6 +288,10 @@ impl Download {
         result
     }
 
+    /// The engine can end a full-body response at its last complete block while
+    /// the rest of the file is already on disk, so a short end is not proof the
+    /// tape is incomplete. The remaining bytes are read with a Range request from
+    /// the offset reached; a genuinely missing tail fails there instead.
     async fn read(
         &mut self,
         ensure: impl Future<Output = Result<(), DownloadError>>,
@@ -273,41 +301,74 @@ impl Download {
     ) -> Result<(), DownloadError> {
         cancellable(&mut self.cancel, ensure).await?;
         let client = client(read_timeout)?;
-        let mut response = cancellable(&mut self.cancel, async {
-            client
+        let mut resumed = 0usize;
+        loop {
+            let first = resumed == 0;
+            let mut request = client
                 .get(url)
-                .header(reqwest::header::ACCEPT_ENCODING, "identity")
-                .send()
-                .await
-                .map_err(|error| {
+                .header(reqwest::header::ACCEPT_ENCODING, "identity");
+            if !first {
+                request = request.header(
+                    reqwest::header::RANGE,
+                    format!("bytes={}-", self.progress.read_bytes),
+                );
+            }
+            let mut response = cancellable(&mut self.cancel, async {
+                request.send().await.map_err(|error| {
                     if error.is_connect() {
                         DownloadErrorCode::EngineUnavailable.into()
                     } else {
                         DownloadErrorCode::ReadFailed.into()
                     }
                 })
-        })
-        .await?;
-        self.progress.total_bytes = response_total(&response)?;
-        emit(&self.progress);
-        let mut last_progress = Instant::now();
-        loop {
-            let chunk = cancellable(&mut self.cancel, async {
-                response
-                    .chunk()
-                    .await
-                    .map_err(|_| DownloadErrorCode::ReadFailed.into())
             })
             .await?;
-            let Some(chunk) = chunk else {
-                return self.progress.check_eof();
-            };
-            self.progress.add_bytes(chunk.len() as u64)?;
-            // Each HTTP chunk is dropped here. No accumulation, writer, path or store.
-            if last_progress.elapsed() >= PROGRESS_INTERVAL {
-                emit(&self.progress);
-                last_progress = Instant::now();
+            if first {
+                self.progress.total_bytes = response_total(&response)?;
+            } else {
+                check_resume(&response, self.progress.read_bytes)?;
             }
+            emit(&self.progress);
+            let mut last_progress = Instant::now();
+            let mut stopped = Stopped::Eof;
+            loop {
+                let chunk = cancellable(&mut self.cancel, async {
+                    Ok::<_, DownloadError>(response.chunk().await)
+                })
+                .await?;
+                match chunk {
+                    // Each HTTP chunk is dropped here. No accumulation, writer, path or store.
+                    Ok(Some(chunk)) => {
+                        self.progress.add_bytes(chunk.len() as u64)?;
+                        if last_progress.elapsed() >= PROGRESS_INTERVAL {
+                            emit(&self.progress);
+                            last_progress = Instant::now();
+                        }
+                    }
+                    Ok(None) => break,
+                    // A stall is not a truncation: retrying it would just multiply
+                    // READ_TIMEOUT by the resume budget behind a dead swarm.
+                    Err(error) if error.is_timeout() => {
+                        stopped = Stopped::Timeout;
+                        break;
+                    }
+                    Err(_) => {
+                        stopped = Stopped::Broken;
+                        break;
+                    }
+                }
+            }
+            let complete = match self.progress.total_bytes {
+                Some(total) => self.progress.read_bytes == total,
+                None => stopped == Stopped::Eof,
+            };
+            if complete {
+                return Ok(());
+            }
+            if stopped == Stopped::Timeout || resumed == MAX_RESUMES {
+                return Err(DownloadErrorCode::ReadFailed.into());
+            }
+            resumed += 1;
         }
     }
 }
@@ -434,6 +495,57 @@ mod tests {
         )
     }
 
+    fn fixture_seq(
+        connections: usize,
+        mut serve: impl FnMut(usize, &str, &mut TcpStream) + Send + 'static,
+    ) -> (String, thread::JoinHandle<()>) {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let task = thread::spawn(move || {
+            for index in 0..connections {
+                let (mut stream, _) = listener.accept().unwrap();
+                stream
+                    .set_read_timeout(Some(Duration::from_secs(3)))
+                    .unwrap();
+                stream
+                    .set_write_timeout(Some(Duration::from_secs(3)))
+                    .unwrap();
+                let mut headers = Vec::new();
+                while !headers.ends_with(b"\r\n\r\n") {
+                    let mut byte = [0];
+                    stream.read_exact(&mut byte).unwrap();
+                    headers.push(byte[0]);
+                    assert!(headers.len() < 4096);
+                }
+                let headers = String::from_utf8(headers).unwrap();
+                assert!(headers.starts_with(&format!("GET /{}/3 HTTP/1.1\r\n", "a".repeat(40))));
+                serve(index, &headers, &mut stream);
+            }
+        });
+        (
+            format!("http://127.0.0.1:{port}/{}/3", "a".repeat(40)),
+            task,
+        )
+    }
+
+    fn run_seq(
+        connections: usize,
+        serve: impl FnMut(usize, &str, &mut TcpStream) + Send + 'static,
+    ) -> (Result<(), DownloadError>, Vec<DownloadProgress>) {
+        let (url, server) = fixture_seq(connections, serve);
+        let state = DownloadState::default();
+        let mut events = Vec::new();
+        let result = async_runtime::block_on(state.start(request()).unwrap().run(
+            async { Ok(()) },
+            &url,
+            READ_TIMEOUT,
+            |event| events.push(event.clone()),
+        ));
+        server.join().unwrap();
+        assert!(state.active.lock().unwrap().is_none());
+        (result, events)
+    }
+
     fn response(bytes: Vec<u8>) -> (Result<(), DownloadError>, Vec<DownloadProgress>) {
         let (url, server) = fixture(move |mut stream| stream.write_all(&bytes).unwrap());
         let state = DownloadState::default();
@@ -544,23 +656,78 @@ mod tests {
     }
 
     #[test]
-    fn short_read_and_unsolicited_three_byte_range_fail() {
-        for bytes in [
-            b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nabc".to_vec(),
-            b"HTTP/1.1 206 Partial Content\r\nContent-Length: 3\r\nContent-Range: bytes 0-2/10\r\n\r\nabc".to_vec(),
+    fn unsolicited_first_range_answer_fails() {
+        // A 206 on the first request never proves a full tape.
+        let (result, events) = response(
+            b"HTTP/1.1 206 Partial Content\r\nContent-Length: 3\r\nContent-Range: bytes 0-2/10\r\n\r\nabc"
+                .to_vec(),
+        );
+        assert_eq!(result.unwrap_err().code, DownloadErrorCode::ReadFailed);
+        assert_eq!(events.last().unwrap().state, DownloadStatus::Failed);
+        assert!(
+            !events
+                .iter()
+                .any(|event| event.state == DownloadStatus::Complete)
+        );
+    }
+
+    #[test]
+    fn a_short_body_resumes_from_the_read_offset_and_completes() {
+        // The pinned engine ended a full-body response at its last complete block
+        // while the tail was already on disk (Fight Club, 197 KB short), so the
+        // remaining bytes are read with a Range request instead of failing.
+        let (result, events) = run_seq(2, |index, headers, stream| {
+            if index == 0 {
+                assert!(!headers.to_ascii_lowercase().contains("\r\nrange:"));
+                stream
+                    .write_all(
+                        b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nabc",
+                    )
+                    .unwrap();
+            } else {
+                assert!(headers.to_ascii_lowercase().contains("\r\nrange: bytes=3-"));
+                stream
+                    .write_all(
+                        b"HTTP/1.1 206 Partial Content\r\nContent-Length: 2\r\nContent-Range: bytes 3-4/5\r\nConnection: close\r\n\r\nde",
+                    )
+                    .unwrap();
+            }
+        });
+        assert_eq!(result, Ok(()));
+        let last = events.last().unwrap();
+        assert_eq!(last.state, DownloadStatus::Complete);
+        assert_eq!(last.read_bytes, 5);
+        assert_eq!(last.total_bytes, Some(5));
+    }
+
+    #[test]
+    fn a_resume_that_does_not_start_at_the_read_offset_fails() {
+        for (status, content_range) in [
+            ("200 OK", ""),
+            ("206 Partial Content", "Content-Range: bytes 0-2/5\r\n"),
         ] {
-            let (result, events) = response(bytes);
+            let (result, events) = run_seq(2, move |index, _headers, stream| {
+                if index == 0 {
+                    stream
+                        .write_all(
+                            b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nabc",
+                        )
+                        .unwrap();
+                } else {
+                    let response = format!(
+                        "HTTP/1.1 {status}\r\nContent-Length: 2\r\n{content_range}Connection: close\r\n\r\nab"
+                    );
+                    stream.write_all(response.as_bytes()).unwrap();
+                }
+            });
             assert_eq!(result.unwrap_err().code, DownloadErrorCode::ReadFailed);
             assert_eq!(events.last().unwrap().state, DownloadStatus::Failed);
-            assert!(!events.iter().any(|event| event.state == DownloadStatus::Complete));
+            assert!(
+                !events
+                    .iter()
+                    .any(|event| event.state == DownloadStatus::Complete)
+            );
         }
-        let mut progress = request();
-        progress.total_bytes = Some(5);
-        progress.add_bytes(3).unwrap();
-        assert_eq!(
-            progress.check_eof().unwrap_err().code,
-            DownloadErrorCode::ReadFailed
-        );
     }
 
     #[test]
