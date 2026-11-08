@@ -1,10 +1,47 @@
 # Implementation progress
 
-Last updated: 2026-10-21
-Current milestone: D-034 rented tapes P10 — UI placement and presentation follow-up complete
-Status: P10 and requested UI follow-up implemented with automated checks green; owner visual and engine/network acceptance pending
+Last updated: 2026-11-08
+Current milestone: D-034 rented tapes P10 + live acceptance defect fixed (engine origin)
+Status: P10 automated checks green; first real engine run exposed a trailing-slash origin mismatch that blocked every download, now fixed and re-gated — real download/seeding acceptance still pending
 
 ## Resume checkpoint
+
+2026-11-08 D-034 first live run — every tape download failed: engine origin mismatch:
+- The owner's first real run (release binary, `LOCADORA_TAPE_DIAGNOSTICS=1`)
+  produced `ensure` followed 17 ms later by `problem engine-unavailable` for every
+  job, `removeStatus: engine-unavailable` on return, and not one
+  `POST /<hash>/create` in `tape-engine-<pid>.log`. Rows stayed `failed`, no
+  `tape-store/<hash>/` directory was ever created, so no byte was downloaded.
+- Root cause is a cross-boundary literal mismatch, not the engine or the network:
+  `tape_engine_ensure` answers with `TAPE_URL` = `http://127.0.0.1:11472/`
+  (trailing slash, `src-tauri/src/streaming_engine.rs:25`), while
+  `ensureTapeEngine()` compared it to the bare `TAPE_ENGINE_ORIGIN` and threw
+  `engine-unavailable`. Nothing after `ensureTapeEngine()` ran, which is why no
+  create reached the engine, the return path could not remove, and the dashboard
+  read `stats.json` = `null` for unregistered hashes. `TAPE_URL` keeps its
+  trailing slash because the native `/settings` spelling check builds
+  `format!("{TAPE_URL}settings")`.
+- Fix: one normalization in `src/platform/tape.ts` — strip exactly one trailing
+  slash from the answered URL before the origin comparison, so both spellings
+  resolve to `TAPE_ENGINE_ORIGIN`; another port, a path or a double slash is
+  still refused with the same typed error.
+- `test/tapePlatform.test.ts` now mocks the real native literal
+  (`http://127.0.0.1:11472/`) as the primary case as well as the bare origin,
+  and pins four refused spellings (11471, `11471/`, `11472//`,
+  `11472/status`).
+- Verification: `npx vitest run test/tapePlatform.test.ts
+  test/rentalTapePipeline.test.ts test/tapeHydration.test.ts` exit 0, 3 files /
+  42 tests. `npm run check` exit 0, 57 files / 449 tests, Vite built. Mutation
+  evidence, restored: reverting the normalization makes the new assertion fail
+  with `TapePlatformError: The tape engine answered on an unexpected address.`
+  (1 failed / 14 passed). `npm run tauri -- build --no-bundle` exit 0, release
+  binary refreshed.
+- No Rust, engine, manifest, queue, admission, playback or settings change. The
+  curl-based engine probe used for diagnosis was removed again
+  (`GET /<hash>/remove`, 200) and left no directory behind.
+- **Next task:** relaunch the rebuilt binary, let hydration retry the two
+  `failed` rows once, and accept a real download end to end (bytes on disk, row
+  `ready`, playback from 11472, dashboard `uploaded` after seeding).
 
 2026-10-21 P10 UI placement and presentation follow-up:
 - Removed the Settings drawer's entire `Player:` paragraph. The native mpv

@@ -50,7 +50,10 @@ beforeEach(() => {
 describe('tape engine wrappers', () => {
   it('starts the engine and insists on the fixed 11472 origin', async () => {
     const tapePlatform = await platform();
-    invoke.mockResolvedValueOnce({ url: ORIGIN });
+    // The native `tape_engine_ensure` returns `TAPE_URL`, which ends in a
+    // slash. That literal is the real cross-boundary value; a bare origin is
+    // the second spelling the module must also survive.
+    invoke.mockResolvedValueOnce({ url: `${ORIGIN}/` });
     await expect(tapePlatform.ensureTapeEngine()).resolves.toBe(ORIGIN);
     expect(invoke).toHaveBeenLastCalledWith('tape_engine_ensure', { peerPort: 6881, maxSeedRatio: 0 });
 
@@ -60,8 +63,10 @@ describe('tape engine wrappers', () => {
     await tapePlatform.ensureTapeEngine();
     expect(invoke).toHaveBeenLastCalledWith('tape_engine_ensure', { peerPort: 0, maxSeedRatio: 1.5 });
 
-    invoke.mockResolvedValueOnce({ url: 'http://127.0.0.1:11471' });
-    await expect(tapePlatform.ensureTapeEngine()).rejects.toMatchObject({ code: 'engine-unavailable' });
+    for (const refused of ['http://127.0.0.1:11471', 'http://127.0.0.1:11471/', `${ORIGIN}//`, `${ORIGIN}/status`]) {
+      invoke.mockResolvedValueOnce({ url: refused });
+      await expect(tapePlatform.ensureTapeEngine()).rejects.toMatchObject({ code: 'engine-unavailable' });
+    }
   });
 
   it('refuses a request the native allowlist would refuse, without invoking it', async () => {

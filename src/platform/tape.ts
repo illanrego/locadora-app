@@ -106,7 +106,13 @@ export async function ensureTapeEngine(settings: TapeSettings = readTapeSettings
   } catch (error) {
     throw nativeFailure(error, 'engine-unavailable');
   }
-  if (ready?.url !== TAPE_ENGINE_ORIGIN) {
+  // The native command answers with `TAPE_URL`, which ends in a slash
+  // (`http://127.0.0.1:11472/`). Every request path in this module and in the
+  // native validator expects the bare origin, so exactly one trailing slash is
+  // accepted here — anything else (another port, a path, a double slash) is
+  // still refused.
+  const answered = typeof ready?.url === 'string' ? ready.url.replace(/\/$/, '') : ready?.url;
+  if (answered !== TAPE_ENGINE_ORIGIN) {
     throw new TapePlatformError('engine-unavailable', 'The tape engine answered on an unexpected address.');
   }
   return TAPE_ENGINE_ORIGIN;
