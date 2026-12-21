@@ -644,3 +644,261 @@ footer { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem
 
 .cinema-rebuffer { position: absolute; z-index: 2; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; pointer-events: none; background: #03050780; color: #fff; text-align: center; padding: 1rem; }
 .cinema-rebuffer span { font-size: .85rem; }
+
+/* ==========================================================================
+   Web Locadora chrome for the app: brown shop windows with gold edges, the
+   web's blue controls, yellow hover/active and red close. The app keeps its
+   own controls and flows; only the look of menus, windows and buttons follows
+   the web version.
+   ========================================================================== */
+:root {
+  --app-blue: #243e61;
+  --app-blue-edge: #3f526b;
+  --window-ink: #211914;
+  --window-cream: #fff4d1;
+  --window-gold: #b78636;
+  --cyan: #c99a2e;
+}
+
+/* Window surfaces: dialogs, the Ajustes drawer and the in-viewer panels. */
+.modal:not(.watch-modal):not(.tape-modal),
+.settings-drawer,
+.credit-stand-heading,
+.tape-credit-panel,
+.tape-episodes,
+.is-immersive .header-actions {
+  border: 3px solid var(--window-gold);
+  border-radius: 10px;
+  color: var(--cream);
+  background:
+    linear-gradient(rgba(33,25,20,.97), rgba(24,17,14,.985)),
+    repeating-linear-gradient(0deg, transparent 0 3px, rgba(231,216,177,.06) 4px);
+  box-shadow: 0 0 0 4px #17110e, 0 0 0 6px rgba(231,216,177,.18), 0 22px 54px rgba(0,0,0,.55);
+}
+.credit-stand-heading, .tape-credit-panel, .tape-episodes, .is-immersive .header-actions { border-radius: 8px; }
+.is-immersive .header-actions { padding: .3rem; border-bottom: 3px solid var(--window-gold); }
+
+/* Blue title bands with the red underline. */
+.modal:not(.watch-modal) .panel-header,
+.modal:not(.watch-modal) .title-search-header,
+.modal:not(.watch-modal) .person-header,
+.modal:not(.watch-modal) .tape-expiry-head {
+  position: relative;
+  padding: .95rem 3.5rem .85rem 1.05rem;
+  border: 2px solid var(--app-blue-edge);
+  border-bottom: 4px solid var(--red);
+  border-radius: 6px;
+  background: linear-gradient(135deg, #2f5584, var(--app-blue) 58%, #172c49);
+  box-shadow: 3px 4px 0 #0b1220, inset 0 1px 0 rgba(255,255,255,.12);
+}
+.settings-drawer-head {
+  margin: -.15rem -.15rem 0;
+  padding: .7rem .8rem .65rem;
+  border: 2px solid var(--app-blue-edge);
+  border-bottom: 4px solid var(--red);
+  border-radius: 6px;
+  background: linear-gradient(135deg, #2f5584, var(--app-blue) 58%, #172c49);
+  box-shadow: 3px 4px 0 #0b1220, inset 0 1px 0 rgba(255,255,255,.12);
+}
+.modal:not(.watch-modal) .panel-header h2,
+.modal:not(.watch-modal) .title-search-header h2,
+.modal:not(.watch-modal) .person-header h2,
+.modal:not(.watch-modal) .tape-expiry-head h2,
+.settings-drawer-head h2 {
+  color: var(--window-cream);
+  text-shadow: 2px 2px 0 #551b1d;
+}
+.modal:not(.watch-modal) .eyebrow,
+.modal:not(.watch-modal) .tape-expiry-head p,
+.settings-drawer .eyebrow,
+.modal:not(.watch-modal) .title-search-form label,
+.modal:not(.watch-modal) .person-header p { color: #e7bd50; }
+.modal:not(.watch-modal) .title-search-header h2 { margin: 0 0 .2rem; }
+.modal:not(.watch-modal) .person-header p { color: #d8cba9; }
+
+/* Close controls are the window's red X. */
+.dialog-close,
+.person-close,
+.tape-close,
+.title-search-header > button,
+.tape-expiry-head > button,
+.settings-drawer-close {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 !important;
+  border: 2px solid #e7d8b1 !important;
+  border-radius: 4px !important;
+  color: #fff4d1 !important;
+  background: #9e3634 !important;
+  box-shadow: 3px 3px 0 #3a1213 !important;
+  font: 900 1.35rem/1 "Courier New", monospace !important;
+  text-shadow: none !important;
+}
+.dialog-close:hover, .person-close:hover, .tape-close:hover,
+.title-search-header > button:hover, .tape-expiry-head > button:hover, .settings-drawer-close:hover,
+.dialog-close:focus-visible, .person-close:focus-visible, .tape-close:focus-visible,
+.title-search-header > button:focus-visible, .tape-expiry-head > button:focus-visible, .settings-drawer-close:focus-visible {
+  color: #fff4d1 !important;
+  background: #b53b33 !important;
+  border-color: #f6ebcc !important;
+  outline: 2px solid #f6ebcc;
+  outline-offset: 2px;
+}
+.modal:not(.watch-modal) .dialog-close { top: .7rem; right: .75rem; }
+.person-close, .tape-expiry-head > button, .title-search-header > button { align-self: start; }
+
+/* One blue button language inside the windows and the top bar. */
+.header-actions button,
+.browse-controls button,
+.settings-drawer button,
+.modal:not(.watch-modal) button,
+.vhs-focus-controls button,
+.tape-episodes > button {
+  border: 2px solid var(--app-blue-edge);
+  border-radius: 4px;
+  color: var(--cream);
+  background: linear-gradient(180deg, #2c4a73, var(--app-blue) 58%, #1e3453);
+  box-shadow: 3px 4px 0 #0b1220, inset 0 1px 0 rgba(255,255,255,.12);
+}
+.is-immersive .header-actions button { border-width: 2px; box-shadow: 3px 4px 0 #0b1220, inset 0 1px 0 rgba(255,255,255,.12); }
+/* The web's yellow action states survive the shared blue base. */
+.modal:not(.watch-modal) button.primary-action,
+.modal:not(.watch-modal) button.primary-inline-action,
+.modal:not(.watch-modal) button[aria-pressed="true"],
+.modal:not(.watch-modal) button[aria-selected="true"],
+.modal:not(.watch-modal) button[aria-current="true"],
+.modal:not(.watch-modal) .saved-tabs button[aria-selected="true"] {
+  color: var(--ink);
+  background: linear-gradient(180deg, #ffe178, var(--yellow) 60%, #e6b92f);
+  border-color: #ffe178;
+}
+.modal:not(.watch-modal) .danger-zone button {
+  color: #fff;
+  background: #7c251d;
+  border-color: #ff7c66;
+}
+.modal:not(.watch-modal) .member-edit-button,
+.modal:not(.watch-modal) .membership-edit {
+  color: #24364d;
+  background: #ead9ad;
+  border-color: #24364d;
+}
+.modal:not(.watch-modal) .text-action,
+.tape-actions .text-action {
+  color: var(--cream);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.header-actions button:hover:not(:disabled),
+.browse-controls button:hover:not(:disabled),
+.settings-drawer button:hover:not(:disabled),
+.modal:not(.watch-modal) button:hover:not(:disabled),
+.vhs-focus-controls button:hover:not(:disabled),
+.tape-episodes > button:hover:not(:disabled) { border-color: #ffe178; }
+
+/* Fields sit dark inside the brown window with cream text. */
+.modal:not(.watch-modal) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.modal:not(.watch-modal) select,
+.modal:not(.watch-modal) textarea,
+.settings-drawer input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.settings-drawer select,
+.tape-episodes select {
+  border: 2px solid #6a5547;
+  border-radius: 4px;
+  color: var(--cream);
+  background: #120e0c;
+}
+.modal:not(.watch-modal) input[type="checkbox"],
+.modal:not(.watch-modal) input[type="radio"],
+.settings-drawer input[type="checkbox"],
+.settings-drawer input[type="radio"] { accent-color: var(--yellow); }
+.modal:not(.watch-modal) input[type="range"],
+.settings-drawer input[type="range"] { accent-color: var(--yellow); }
+.modal:not(.watch-modal) select option, .settings-drawer select option { color: var(--cream); background: #1a1411; }
+
+/* List cards share the panel-dialog tile from the web. */
+.modal:not(.watch-modal) .basket-list li,
+.modal:not(.watch-modal) .saved-title-list li,
+.modal:not(.watch-modal) .member-tape-list li,
+.modal:not(.watch-modal) .tape-expiry-list li,
+.modal:not(.watch-modal) .member-shelf {
+  padding: .75rem;
+  border: 2px solid #715842;
+  border-radius: 4px;
+  background: linear-gradient(100deg, rgba(255,255,255,.055), rgba(255,255,255,.015));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 4px 0 rgba(0,0,0,.28);
+}
+.modal:not(.watch-modal) .member-section { border-top: 2px solid rgba(183,134,54,.4); }
+.modal:not(.watch-modal) .member-counts div {
+  padding: .85rem;
+  border: 2px solid #765640;
+  border-radius: 3px;
+  background: #152238;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 4px 0 rgba(0,0,0,.3);
+}
+
+/* The Carteirinha card follows the web's beige member card. */
+.membership-card {
+  grid-template-columns: 64px repeat(2, minmax(0, 1fr));
+  border: 3px solid #f8e8ae;
+  border-radius: 7px;
+  color: #142236;
+  background: linear-gradient(135deg, #e9dcae, #c9b574);
+  box-shadow: 0 6px 0 #6a5525, 0 12px 24px rgba(0,0,0,.28);
+  transform: rotate(-.35deg);
+}
+.membership-card span { color: #4d3a1e; }
+.membership-card strong { color: #142236; }
+.membership-card small { color: #2c2a1e; }
+.membership-mark {
+  width: 64px;
+  height: 64px;
+  border: 0;
+  border-radius: 50%;
+  color: #f8e8ae;
+  background: #9e3634;
+  box-shadow: inset 0 0 0 5px #24364d;
+  font-size: 1.45rem;
+  transform: none;
+}
+.membership-edit {
+  border: 2px solid #24364d;
+  border-radius: 4px;
+  color: #24364d;
+  background: #ead9ad;
+  box-shadow: 2px 2px 0 #6a5525;
+}
+.membership-edit:hover, .membership-edit:focus-visible { color: #fff4d1 !important; background: var(--red) !important; border-color: var(--red) !important; }
+
+/* Carteirinha window: roomy on desktop instead of a cramped 560px column. */
+.side-modal.account-modal {
+  width: min(1080px, calc(100vw - 1rem));
+  padding: 1.75rem 2rem 2rem;
+}
+.account-modal .panel-header {
+  margin-bottom: 1.25rem;
+  padding: 1.1rem 3.8rem 1rem 1.3rem;
+}
+.account-modal .panel-header h2 { font-size: clamp(2.2rem, 6vw, 3.2rem); }
+.account-modal .member-overview { gap: 1.35rem; }
+.account-modal .membership-card {
+  grid-template-columns: 78px repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.35rem;
+  padding: 1.3rem 1.45rem;
+}
+.account-modal .membership-mark { width: 76px; height: 76px; font-size: 1.75rem; }
+.account-modal .membership-card strong { font-size: 2.1rem; }
+.account-modal .member-rental-settings { grid-template-columns: minmax(0, 1.1fr) minmax(12rem, .8fr); gap: 1.5rem; }
+.account-modal .member-counts { gap: 1rem; }
+.account-modal .member-counts div { padding: 1rem; }
+.account-modal .member-counts dd { font-size: 1.65rem; }
+.account-modal .member-shelf-grid { gap: 1rem; }
+.account-modal .member-shelf { gap: .7rem; padding: .95rem; }
+.account-modal .tape-dashboard-table th, .account-modal .tape-dashboard-table td { padding: .6rem .65rem; }
+.account-modal .member-section h3 { font-size: 1.05rem; }
+
+@media (max-width: 680px) {
+  .side-modal.account-modal { width: calc(100vw - 1rem); padding: 1.25rem; }
+  .account-modal .membership-card { grid-template-columns: 64px minmax(0, 1fr); }
+}

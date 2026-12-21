@@ -31,7 +31,7 @@ export function SidePanel({ kind, locale, basket, saved, catalogueTitles, onRemo
     ...saved.favorite,
   ].map((title) => [title.identity.canonicalKey, title])).values()], [basket, catalogueTitles, saved]);
   return (
-    <Modal label={heading} onClose={onClose} className="side-modal">
+    <Modal label={heading} onClose={onClose} className={kind === 'account' ? 'side-modal account-modal' : 'side-modal'}>
       <header className="panel-header">
         <p className="eyebrow">Will's Locadora</p>
         <h2>{heading}</h2>

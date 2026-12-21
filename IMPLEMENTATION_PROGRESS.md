@@ -6,6 +6,14 @@ Status: desktop-local lease implementation and automated gates are green; owner 
 
 ## Resume checkpoint
 
+2026-12-21 UI chrome pass (owner): app menus, buttons and windows now use the
+web version's rocky-window language (brown window with gold border and lines,
+blue title bands with red underline, blue controls, yellow hover/active, red
+close X, beige Carteirinha card). The app's own controls/flows are unchanged.
+The Carteirinha dialog is widened (app `side-modal account-modal` min 1080px;
+web `.member-dialog` min 1120px) with roomier card/stats/section spacing. No
+Rust, no behaviour tests changed; `npm run check` green (59 files / 473 tests).
+
 2026-12-21 D-024 sort amendment (owner): person stands have no sort control. The
 immersive plaque hides and ignores its sort tile, the 2D sort field is hidden,
 credit-stand requests send `sort=relevance`, and the caption omits sort; genre
