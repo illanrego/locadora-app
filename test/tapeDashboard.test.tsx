@@ -275,6 +275,20 @@ describe('rented-tape dashboard', () => {
       expect(url).toMatch(/^http:\/\/127\.0\.0\.1:11472\/[0-9a-f]{40}\/0\/stats\.json$/);
     }
   });
+
+  it('finds the known title when the tape row uses the member key spelling', async () => {
+    tapePlatform.readTapeManifest.mockResolvedValue({
+      version: 1,
+      tapes: [tape({ infoHash: HASH_A, contentId: 'movie:550', title: 'Clube da Luta', state: 'ready', sizeBytes: TAPE_GIBIBYTE })],
+    });
+    const title = normalizeDiscoveryTitle({ tmdbId: 550, type: 'movie', name: 'Clube da Luta', year: 1999 })!;
+    const inspect = vi.fn();
+    render(<TapeDashboard locale="pt-BR" onInspect={inspect} knownTitles={[title]} />);
+
+    const region = await screen.findByRole('region', { name: 'Fitas neste aparelho' });
+    await userEvent.setup().click(within(region).getByRole('button', { name: 'Inspecionar Clube da Luta' }));
+    expect(inspect).toHaveBeenCalledWith(title);
+  });
 });
 
 describe('tape dashboard pure helpers', () => {

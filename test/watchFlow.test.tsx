@@ -135,6 +135,15 @@ describe('finished tape playback branch', () => {
     expect(screen.queryByText('Unavailable')).not.toBeInTheDocument();
   });
 
+  it('matches a movie copy stored under the member spelling (movie:<tmdbId>)', async () => {
+    mocks.tapeRead.mockResolvedValue({ version: 1, tapes: [{ ...syntheticTape, contentId: 'movie:1' }] });
+    mount(false);
+    await waitFor(() => expect(mocks.controller.load).toHaveBeenCalledExactlyOnceWith(
+      { url: `http://127.0.0.1:11472/${syntheticTape.infoHash}/7` }, 0,
+    ));
+    expect(mocks.resolve).not.toHaveBeenCalled();
+  });
+
   it.each(['absent', 'queued', 'resolving', 'downloading', 'failed', 'returned', 'unverified',
     'corrupt', 'invalid-hash', 'invalid-index', 'other-title', 'lookup-failure', 'engine-failure'])(
     'keeps the normal calls for %s', async (condition) => {
