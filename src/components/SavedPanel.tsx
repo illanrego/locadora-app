@@ -96,10 +96,10 @@ export function SavedPanel({ locale, local, basket = [], onSet, onInspect, onTog
               <div className="saved-title-actions">
                 {onToggleBasket && (() => {
                   const inBasket = basket.some((entry) => entry.identity.canonicalKey === item.title.identity.canonicalKey);
-                  return <button type="button" aria-pressed={inBasket} disabled={!inBasket && basket.length >= 10}
+                  return <button type="button" className="saved-basket-action" aria-pressed={inBasket} disabled={!inBasket && basket.length >= 10}
                     onClick={() => onToggleBasket(item.title)}>{inBasket ? (pt ? 'Tirar da cesta' : 'Remove from basket') : (pt ? 'Botar na cesta' : 'Add to basket')}</button>;
                 })()}
-                <button type="button" disabled={busyKey === item.key} onClick={() => void remove(item)}>{pt ? 'Remover' : 'Remove'}</button>
+                <button type="button" className="saved-remove-action" disabled={busyKey === item.key} onClick={() => void remove(item)}>{pt ? 'Remover' : 'Remove'}</button>
               </div>
             </li>
           ))}

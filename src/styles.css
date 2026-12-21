@@ -888,6 +888,28 @@ footer { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem
   gap: .35rem;
   justify-content: flex-end;
 }
+.side-modal .saved-title-actions button { min-height: 34px; padding: .42rem .58rem; border-radius: 3px; font-size: .6rem; }
+.side-modal .saved-title-actions .saved-basket-action,
+.side-modal .saved-title-actions .saved-basket-action[aria-pressed="true"] {
+  color: var(--black);
+  background: var(--yellow);
+  border: 1px solid #ffe178;
+  box-shadow: 2px 2px 0 #241712;
+}
+.side-modal .saved-title-actions .saved-remove-action {
+  color: #211914;
+  background: #ead9ad;
+  border: 1px solid #dac383;
+  box-shadow: 2px 2px 0 #241712;
+}
+.side-modal .saved-title-actions .saved-basket-action:hover,
+.side-modal .saved-title-actions .saved-basket-action:focus-visible,
+.side-modal .saved-title-actions .saved-remove-action:hover,
+.side-modal .saved-title-actions .saved-remove-action:focus-visible {
+  color: var(--cream);
+  background: var(--red);
+  border-color: var(--red);
+}
 .side-modal .member-tape-list li {
   display: grid;
   grid-template-columns: 54px minmax(0, 1fr) auto;
