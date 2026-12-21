@@ -42,7 +42,7 @@ export function SidePanel({ kind, locale, basket, saved, catalogueTitles, onRemo
       ) : kind === 'account' ? (
         <MemberPanel locale={locale} onInspect={onInspect} knownTitles={knownTitles} />
       ) : (
-        <SavedPanel onInspect={onInspect} locale={locale} local={saved} onSet={onSetSaved} />
+        <SavedPanel onInspect={onInspect} locale={locale} local={saved} basket={basket} onToggleBasket={onRemove} onSet={onSetSaved} />
       )}
     </Modal>
   );

@@ -20,6 +20,7 @@ import type { Locale } from '../locadora/catalog';
 import { TapeDashboard } from './TapeDashboard';
 import { TapeSpaceCeiling } from './TapeSettingsGroup';
 import { TitleReviews } from './TitleReviews';
+import { TitleThumb } from './TitleThumb';
 
 interface MemberPanelProps {
   locale: Locale;
@@ -61,6 +62,7 @@ function TapeList({ items, locale, empty, onInspect }: { items: MemberTitle[]; l
     <ul className="member-tape-list">
       {items.map((item) => (
         <li key={item.id}>
+          <TitleThumb title={memberDiscoveryTitle(item)} locale={locale} />
           <span><MemberTitleLink item={item} locale={locale} onInspect={onInspect} /><small>{item.year ?? '—'} · {item.type === 'movie' ? (locale === 'pt-BR' ? 'filme' : 'movie') : (locale === 'pt-BR' ? 'série' : 'series')}</small></span>
           {item.unavailable && <em>{locale === 'pt-BR' ? 'fora do acervo' : 'unavailable'}</em>}
         </li>
@@ -435,6 +437,7 @@ export function MemberPanel({ locale, onInspect, knownTitles = EMPTY_TITLES }: M
                 <header><h4 id="member-continue-heading">{pt ? '▶ Continuar assistindo' : '▶ Continue watching'}</h4></header>
                 <ul className="member-tape-list member-continue-list">
                   {continueItems.map(({ title, episode }) => <li key={externalId(title.identity, 'imdb') ?? title.identity.canonicalKey}>
+                    <TitleThumb title={title} locale={locale} />
                     <span><button type="button" className="member-title-link"
                       aria-label={pt ? `Inspecionar ${title.name}` : `Inspect ${title.name}`}
                       onClick={() => onInspect(title)}>{title.name}</button>
@@ -448,6 +451,7 @@ export function MemberPanel({ locale, onInspect, knownTitles = EMPTY_TITLES }: M
             <h3 id="member-active-heading">{pt ? 'Fitas alugadas' : 'Active rentals'}</h3>
             {member.activeRental?.items.length ? <ul className="member-tape-list member-return-list">
               {member.activeRental.items.map((item) => <li key={item.id}>
+                <TitleThumb title={memberDiscoveryTitle(item)} locale={locale} />
                 <span><MemberTitleLink item={item} locale={locale} onInspect={onInspect} /><small>{item.year ?? '—'}</small></span>
                 <small className="return-counter-label">{pt ? 'Devolver no Balcão' : 'Return at the Counter'}</small>
                 <div className="return-actions" aria-label={pt ? `Devolver ${item.name}` : `Return ${item.name}`}>

@@ -33,6 +33,8 @@ import {
 import { tapeDiagnostics, type TapeDiagnostics } from '../rentals/tapeDiagnostics';
 import type { TapeState } from '../rentals/tapeManifest';
 import { readTapeSettings } from '../rentals/tapeSettings';
+import { normalizeDiscoveryTitle } from '../domain/content';
+import { TitleThumb } from './TitleThumb';
 
 interface TapeDashboardProps {
   locale: Locale;
@@ -134,14 +136,21 @@ export function TapeDashboard({ locale, onInspect, knownTitles = EMPTY_TITLES }:
         <tbody>
           {entries.map((entry) => {
             const title = titlesByKey.get(entry.contentId);
+            const idMatch = /^(movie|series):([1-9]\d*)$/.exec(entry.contentId);
+            const thumbTitle = title ?? (idMatch
+              ? normalizeDiscoveryTitle({ tmdbId: Number(idMatch[2]), type: idMatch[1], name: entry.title }) ?? undefined
+              : undefined);
             return (
               <tr key={entry.infoHash}>
                 <th scope="row">
-                  {title
-                    ? <button type="button" className="member-title-link"
-                        aria-label={pt ? `Inspecionar ${entry.title}` : `Inspect ${entry.title}`}
-                        onClick={() => onInspect(title)}>{entry.title}</button>
-                    : entry.title}
+                  <span className="tape-dashboard-title">
+                    <TitleThumb title={thumbTitle} locale={locale} />
+                    {title
+                      ? <button type="button" className="member-title-link"
+                          aria-label={pt ? `Inspecionar ${entry.title}` : `Inspect ${entry.title}`}
+                          onClick={() => onInspect(title)}>{entry.title}</button>
+                      : <span>{entry.title}</span>}
+                  </span>
                 </th>
                 <td>{tapeStateLabel(entry.state, locale)}</td>
                 <td>{formatTapeBytes(entry.sizeBytes, locale)}</td>

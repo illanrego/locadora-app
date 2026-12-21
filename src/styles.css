@@ -661,7 +661,7 @@ footer { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem
 }
 
 /* Window surfaces: dialogs, the Ajustes drawer and the in-viewer panels. */
-.modal:not(.watch-modal):not(.tape-modal),
+.modal,
 .settings-drawer,
 .credit-stand-heading,
 .tape-credit-panel,
@@ -675,14 +675,28 @@ footer { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem
     repeating-linear-gradient(0deg, transparent 0 3px, rgba(231,216,177,.06) 4px);
   box-shadow: 0 0 0 4px #17110e, 0 0 0 6px rgba(231,216,177,.18), 0 22px 54px rgba(0,0,0,.55);
 }
+/* The player and the full-screen tape inspection keep their own surfaces. */
+.modal.watch-modal {
+  border: 0;
+  border-radius: 0;
+  color: #eef2f8;
+  background: transparent;
+  box-shadow: none;
+}
+.modal.tape-modal {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
 .credit-stand-heading, .tape-credit-panel, .tape-episodes, .is-immersive .header-actions { border-radius: 8px; }
 .is-immersive .header-actions { padding: .3rem; border-bottom: 3px solid var(--window-gold); }
 
 /* Blue title bands with the red underline. */
-.modal:not(.watch-modal) .panel-header,
-.modal:not(.watch-modal) .title-search-header,
-.modal:not(.watch-modal) .person-header,
-.modal:not(.watch-modal) .tape-expiry-head {
+.side-modal .panel-header,
+.title-search-modal .title-search-header,
+.person-modal .person-header,
+.tape-expiry-modal .tape-expiry-head {
   position: relative;
   padding: .95rem 3.5rem .85rem 1.05rem;
   border: 2px solid var(--app-blue-edge);
@@ -700,21 +714,20 @@ footer { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem
   background: linear-gradient(135deg, #2f5584, var(--app-blue) 58%, #172c49);
   box-shadow: 3px 4px 0 #0b1220, inset 0 1px 0 rgba(255,255,255,.12);
 }
-.modal:not(.watch-modal) .panel-header h2,
-.modal:not(.watch-modal) .title-search-header h2,
-.modal:not(.watch-modal) .person-header h2,
-.modal:not(.watch-modal) .tape-expiry-head h2,
+.side-modal .panel-header h2,
+.title-search-modal .title-search-header h2,
+.person-modal .person-header h2,
+.tape-expiry-modal .tape-expiry-head h2,
 .settings-drawer-head h2 {
   color: var(--window-cream);
   text-shadow: 2px 2px 0 #551b1d;
 }
-.modal:not(.watch-modal) .eyebrow,
-.modal:not(.watch-modal) .tape-expiry-head p,
+.side-modal .eyebrow,
+.tape-expiry-modal .tape-expiry-head p,
 .settings-drawer .eyebrow,
-.modal:not(.watch-modal) .title-search-form label,
-.modal:not(.watch-modal) .person-header p { color: #e7bd50; }
-.modal:not(.watch-modal) .title-search-header h2 { margin: 0 0 .2rem; }
-.modal:not(.watch-modal) .person-header p { color: #d8cba9; }
+.title-search-modal .title-search-form label { color: #e7bd50; }
+.title-search-modal .title-search-header h2 { margin: 0 0 .2rem; }
+.person-modal .person-header p { color: #d8cba9; }
 
 /* Close controls are the window's red X. */
 .dialog-close,
@@ -744,14 +757,18 @@ footer { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem
   outline: 2px solid #f6ebcc;
   outline-offset: 2px;
 }
-.modal:not(.watch-modal) .dialog-close { top: .7rem; right: .75rem; }
+.side-modal .dialog-close { top: .7rem; right: .75rem; }
 .person-close, .tape-expiry-head > button, .title-search-header > button { align-self: start; }
 
 /* One blue button language inside the windows and the top bar. */
 .header-actions button,
 .browse-controls button,
 .settings-drawer button,
-.modal:not(.watch-modal) button,
+.side-modal button,
+.title-search-modal button,
+.person-modal button,
+.tape-expiry-modal button,
+.title-modal button,
 .vhs-focus-controls button,
 .tape-episodes > button {
   border: 2px solid var(--app-blue-edge);
@@ -762,46 +779,55 @@ footer { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem
 }
 .is-immersive .header-actions button { border-width: 2px; box-shadow: 3px 4px 0 #0b1220, inset 0 1px 0 rgba(255,255,255,.12); }
 /* The web's yellow action states survive the shared blue base. */
-.modal:not(.watch-modal) button.primary-action,
-.modal:not(.watch-modal) button.primary-inline-action,
-.modal:not(.watch-modal) button[aria-pressed="true"],
-.modal:not(.watch-modal) button[aria-selected="true"],
-.modal:not(.watch-modal) button[aria-current="true"],
-.modal:not(.watch-modal) .saved-tabs button[aria-selected="true"] {
+.side-modal button.primary-action,
+.person-modal button.primary-action,
+.tape-expiry-modal button.primary-action,
+.side-modal button[aria-pressed="true"],
+.side-modal button[aria-selected="true"],
+.side-modal button[aria-current="true"],
+.title-modal button[aria-pressed="true"],
+.person-modal button[aria-pressed="true"],
+.side-modal .saved-tabs button[aria-selected="true"] {
   color: var(--ink);
   background: linear-gradient(180deg, #ffe178, var(--yellow) 60%, #e6b92f);
   border-color: #ffe178;
 }
-.modal:not(.watch-modal) .danger-zone button {
+.side-modal .danger-zone button {
   color: #fff;
   background: #7c251d;
   border-color: #ff7c66;
 }
-.modal:not(.watch-modal) .member-edit-button,
-.modal:not(.watch-modal) .membership-edit {
+.side-modal .membership-edit {
   color: #24364d;
   background: #ead9ad;
   border-color: #24364d;
 }
-.modal:not(.watch-modal) .text-action,
+.side-modal .text-action,
 .tape-actions .text-action {
   color: var(--cream);
   background: transparent;
   border-color: transparent;
   box-shadow: none;
 }
-.header-actions button:hover:not(:disabled),
-.browse-controls button:hover:not(:disabled),
+.header-actions button:hover,
+.browse-controls button:hover,
 .settings-drawer button:hover:not(:disabled),
-.modal:not(.watch-modal) button:hover:not(:disabled),
+.side-modal button:hover:not(:disabled),
+.title-search-modal button:hover:not(:disabled),
+.person-modal button:hover:not(:disabled),
+.tape-expiry-modal button:hover:not(:disabled),
+.title-modal button:hover:not(:disabled),
 .vhs-focus-controls button:hover:not(:disabled),
 .tape-episodes > button:hover:not(:disabled) { border-color: #ffe178; }
 
 /* Fields sit dark inside the brown window with cream text. */
-.modal:not(.watch-modal) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-.modal:not(.watch-modal) select,
-.modal:not(.watch-modal) textarea,
-.settings-drawer input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.side-modal input,
+.side-modal select,
+.side-modal textarea,
+.title-search-modal input,
+.person-modal input,
+.tape-expiry-modal input,
+.settings-drawer input,
 .settings-drawer select,
 .tape-episodes select {
   border: 2px solid #6a5547;
@@ -809,28 +835,76 @@ footer { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem
   color: var(--cream);
   background: #120e0c;
 }
-.modal:not(.watch-modal) input[type="checkbox"],
-.modal:not(.watch-modal) input[type="radio"],
+.side-modal input[type="checkbox"],
+.side-modal input[type="radio"],
 .settings-drawer input[type="checkbox"],
 .settings-drawer input[type="radio"] { accent-color: var(--yellow); }
-.modal:not(.watch-modal) input[type="range"],
+.side-modal input[type="range"],
 .settings-drawer input[type="range"] { accent-color: var(--yellow); }
-.modal:not(.watch-modal) select option, .settings-drawer select option { color: var(--cream); background: #1a1411; }
+.side-modal select option, .settings-drawer select option { color: var(--cream); background: #1a1411; }
 
 /* List cards share the panel-dialog tile from the web. */
-.modal:not(.watch-modal) .basket-list li,
-.modal:not(.watch-modal) .saved-title-list li,
-.modal:not(.watch-modal) .member-tape-list li,
-.modal:not(.watch-modal) .tape-expiry-list li,
-.modal:not(.watch-modal) .member-shelf {
+.side-modal .basket-list li,
+.side-modal .saved-title-list li,
+.side-modal .member-tape-list li,
+.tape-expiry-modal .tape-expiry-list li,
+.side-modal .member-shelf {
   padding: .75rem;
   border: 2px solid #715842;
   border-radius: 4px;
   background: linear-gradient(100deg, rgba(255,255,255,.055), rgba(255,255,255,.015));
   box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 4px 0 rgba(0,0,0,.28);
 }
-.modal:not(.watch-modal) .member-section { border-top: 2px solid rgba(183,134,54,.4); }
-.modal:not(.watch-modal) .member-counts div {
+.side-modal .member-section { border-top: 2px solid rgba(183,134,54,.4); }
+
+/* Poster thumbnails in saved and member rows, as on the web. */
+.title-thumb {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 54px;
+  height: 76px;
+  overflow: hidden;
+  border: 2px solid #6a5547;
+  border-radius: 3px;
+  color: var(--yellow);
+  background: #31251f;
+  font-size: 1.1rem;
+}
+.title-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.title-thumb-placeholder { line-height: 1; }
+.side-modal .saved-title-list li {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .75rem;
+}
+.side-modal .saved-title-list li > span:not(.title-thumb) { grid-column: 2; display: grid; gap: .2rem; min-width: 0; }
+.side-modal .saved-title-list li > .title-thumb { grid-row: 1; grid-column: 1; }
+.side-modal .saved-title-list li > .saved-title-actions {
+  grid-column: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  justify-content: flex-end;
+}
+.side-modal .member-tape-list li {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .35rem .75rem;
+}
+.side-modal .member-tape-list li > .title-thumb { grid-column: 1; grid-row: 1 / span 2; }
+.side-modal .member-tape-list li > span:not(.title-thumb) { grid-column: 2; min-width: 0; }
+.side-modal .member-tape-list li > em { grid-column: 3; justify-self: end; }
+.side-modal .member-return-list li { grid-template-columns: 54px minmax(0, 1fr); }
+.side-modal .member-return-list li > .title-thumb { grid-row: 1 / span 3; }
+.side-modal .member-return-list li > .return-counter-label,
+.side-modal .member-return-list li > .return-actions { grid-column: 2; }
+.side-modal .tape-dashboard-title { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+.side-modal .tape-dashboard-title .title-thumb { width: 38px; height: 54px; }
+
+.side-modal .member-counts div {
   padding: .85rem;
   border: 2px solid #765640;
   border-radius: 3px;
@@ -902,3 +976,4 @@ footer { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem
   .side-modal.account-modal { width: calc(100vw - 1rem); padding: 1.25rem; }
   .account-modal .membership-card { grid-template-columns: 64px minmax(0, 1fr); }
 }
+

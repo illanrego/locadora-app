@@ -6,6 +6,15 @@ Status: desktop-local lease implementation and automated gates are green; owner 
 
 ## Resume checkpoint
 
+2026-12-21 Saved/Carteirinha thumbnails (owner): the app's Salvos window now
+mirrors the web one — poster thumbnail per row, ＋ Assistir depois / ★ Favoritas
+tabs, a "Botar na cesta" action beside Remove. The Carteirinha rows (watch
+later/favorites shelves, active rentals, continue watching, history, tape
+dashboard) render the same thumbnails. Member records carry no poster, so
+`src/locadora/titlePoster.ts` hydrates it once per title through the existing
+`loadTitleDetails` path (session cache, silent placeholder on failure) and
+`TitleThumb` renders it. `npm run check` green (60 files / 475 tests).
+
 2026-12-21 UI chrome pass (owner): app menus, buttons and windows now use the
 web version's rocky-window language (brown window with gold border and lines,
 blue title bands with red underline, blue controls, yellow hover/active, red

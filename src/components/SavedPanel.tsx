@@ -4,12 +4,15 @@ import type { LocalSavedCollections, SavedCollection } from '../member/localSave
 import { memberDiscoveryTitle, normalizeMemberState, type MemberState, type MemberTitle } from '../member/memberState';
 import { fetchMemberState, readMemberSession } from '../platform/nativeBridge';
 import type { Locale } from '../locadora/catalog';
+import { TitleThumb } from './TitleThumb';
 
 interface SavedPanelProps {
   locale: Locale;
   local: LocalSavedCollections;
+  basket?: readonly DiscoveryTitle[];
   onInspect: (title: DiscoveryTitle) => void;
   onSet: (title: DiscoveryTitle, collection: SavedCollection, enabled: boolean) => Promise<boolean>;
+  onToggleBasket?: (title: DiscoveryTitle) => void;
 }
 
 interface SavedDisplay {
@@ -27,7 +30,7 @@ function displayItems(local: DiscoveryTitle[], remote: MemberTitle[]): SavedDisp
   return [...items].map(([key, title]) => ({ key, title }));
 }
 
-export function SavedPanel({ locale, local, onSet, onInspect }: SavedPanelProps) {
+export function SavedPanel({ locale, local, basket = [], onSet, onInspect, onToggleBasket }: SavedPanelProps) {
   const [collection, setCollection] = useState<SavedCollection>('watch_later');
   const [member, setMember] = useState<MemberState | null>(null);
   const [signedIn, setSignedIn] = useState(false);
@@ -78,8 +81,8 @@ export function SavedPanel({ locale, local, onSet, onInspect }: SavedPanelProps)
   return (
     <div className="saved-panel">
       <div className="saved-tabs" role="tablist" aria-label={pt ? 'Listas salvas' : 'Saved lists'}>
-        <button type="button" role="tab" aria-selected={collection === 'watch_later'} onClick={() => setCollection('watch_later')}>{pt ? 'Ver depois' : 'Watch later'}</button>
-        <button type="button" role="tab" aria-selected={collection === 'favorite'} onClick={() => setCollection('favorite')}>{pt ? 'Favoritas' : 'Favorites'}</button>
+        <button type="button" role="tab" aria-selected={collection === 'watch_later'} onClick={() => setCollection('watch_later')}><span aria-hidden="true">＋</span> {pt ? 'Assistir depois' : 'Watch later'}</button>
+        <button type="button" role="tab" aria-selected={collection === 'favorite'} onClick={() => setCollection('favorite')}><span aria-hidden="true">★</span> {pt ? 'Favoritas' : 'Favorites'}</button>
       </div>
       <p className="configuration-status" role="status">{loading
         ? (pt ? 'Procurando suas fitas…' : 'Finding your tapes…')
@@ -88,8 +91,16 @@ export function SavedPanel({ locale, local, onSet, onInspect }: SavedPanelProps)
         <ul className="saved-title-list">
           {items.map((item) => (
             <li key={item.key}>
-              <span><button type="button" className="member-title-link" onClick={() => onInspect(item.title)} aria-label={pt ? `Inspecionar ${item.title.name}` : `Inspect ${item.title.name}`}>{item.title.name}</button><small>{item.title.year ?? '—'} · {item.title.identity.type}</small></span>
-              <button type="button" disabled={busyKey === item.key} onClick={() => void remove(item)}>{pt ? 'Remover' : 'Remove'}</button>
+              <TitleThumb title={item.title} locale={locale} />
+              <span><button type="button" className="member-title-link" onClick={() => onInspect(item.title)} aria-label={pt ? `Inspecionar ${item.title.name}` : `Inspect ${item.title.name}`}>{item.title.name}</button><small>{item.title.year ?? '—'} · {item.title.identity.type === 'movie' ? (pt ? 'filme' : 'movie') : (pt ? 'série' : 'series')}</small></span>
+              <div className="saved-title-actions">
+                {onToggleBasket && (() => {
+                  const inBasket = basket.some((entry) => entry.identity.canonicalKey === item.title.identity.canonicalKey);
+                  return <button type="button" aria-pressed={inBasket} disabled={!inBasket && basket.length >= 10}
+                    onClick={() => onToggleBasket(item.title)}>{inBasket ? (pt ? 'Tirar da cesta' : 'Remove from basket') : (pt ? 'Botar na cesta' : 'Add to basket')}</button>;
+                })()}
+                <button type="button" disabled={busyKey === item.key} onClick={() => void remove(item)}>{pt ? 'Remover' : 'Remove'}</button>
+              </div>
             </li>
           ))}
         </ul>
