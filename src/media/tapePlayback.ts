@@ -5,6 +5,17 @@ import { episodeVideoId, type BoundedEpisode } from './seriesEpisodes';
 import type { StreamCandidate } from './types';
 
 /** A read-only snapshot: playback never repairs or advances a tape job. */
+export function tapeContentKeysForTitle(title: DiscoveryTitle): string[] {
+  const type = title.identity.type;
+  const tmdbId = externalId(title.identity, 'tmdb');
+  const keys = new Set<string>([title.identity.canonicalKey]);
+  if (tmdbId) {
+    keys.add(`${type}:tmdb:${tmdbId}`);
+    keys.add(`${type}:${tmdbId}`);
+  }
+  return [...keys];
+}
+
 export async function resolveReadyTape(
   title: DiscoveryTitle,
   episode?: Pick<BoundedEpisode, 'season' | 'episode'> | null,
@@ -15,13 +26,16 @@ export async function resolveReadyTape(
     // v1 has no episode fields. Its contentId must identify the actual video;
     // a series-level rental key cannot prove which episode the file contains.
     const imdbId = externalId(title.identity, 'imdb');
-    const contentId = title.identity.type === 'series'
-      ? (episode && imdbId ? episodeVideoId(imdbId, episode) : null)
-      : title.identity.canonicalKey;
-    if (!contentId) return null;
+    // Rentals and the member Worker key a title as `movie:<tmdbId>`; a
+    // DiscoveryTitle key is `movie:tmdb:<tmdbId>`. Tape rows carry the former,
+    // so match every canonical spelling instead of silently missing the copy.
+    const contentKeys = title.identity.type === 'series'
+      ? (episode && imdbId ? [episodeVideoId(imdbId, episode)] : [])
+      : tapeContentKeysForTitle(title);
+    if (!contentKeys.length) return null;
     const manifest = normalizeManifest(await readTapeManifest());
     if (signal?.aborted) return null;
-    const tape = manifest.tapes.find((row) => row.contentId === contentId
+    const tape = manifest.tapes.find((row) => contentKeys.includes(row.contentId)
       && (row.state === 'ready' || row.state === 'seeding'));
     if (!tape) return null;
     await ensureTapeEngine();
