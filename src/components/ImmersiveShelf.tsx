@@ -66,7 +66,8 @@ export default function ImmersiveShelf({ titles, genre, year, locale, stand, sor
           genreLabel: locale === 'pt-BR' ? 'Gênero' : 'Genre', yearLabel: locale === 'pt-BR' ? 'Ano' : 'Year',
           go: locale === 'pt-BR' ? 'IR' : 'GO', allProviders: '', allYears: '',
           sort, sortLabel: locale === 'pt-BR' ? 'Ordenar por' : 'Sort by', standLabel,
-          sortChoices: [
+          // A person stand has no sort control (D-024 amendment): the plaque hides the sort tile.
+          sortChoices: standLabel ? [] : [
             ['relevance', locale === 'pt-BR' ? 'Relevância' : 'Relevance'],
             ['year', locale === 'pt-BR' ? 'Ano' : 'Year'],
             ['rating', locale === 'pt-BR' ? 'Avaliação' : 'Rating'],

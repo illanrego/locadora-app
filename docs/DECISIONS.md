@@ -289,10 +289,13 @@ window disabled (`ignoreStoreYear=true`). The desktop has no provider
 preference, so it sends `providers=` from the first request. The empty-stand
 action repeats the unfiltered request without changing any saved preference.
 The same stand pages feed both the 2D and immersive shelves, with 2D remaining
-the required fallback. The immersive plaque shows the person stand label and
-offers the same sort choices as the 2D browse controls. Sorting is a local
-browse preference applied by Ir and sent to aisle and person-stand requests;
-changing browse filters returns to the aisle. Public metadata calls use fixed native routes to the existing Locadora
+the required fallback. The immersive plaque shows the person stand label. The
+sort choices are the same in both modes, and sorting is a local browse
+preference applied by Ir and sent to aisle and person-stand requests; changing
+browse filters returns to the aisle. Amended 2026-12-21 by the owner: a person
+stand carries no sort control (the plaque hides its sort tile and sends
+relevance; the 2D sort field hides and the caption omits sort), while genre
+aisles offer relevance, year and rating. Public metadata calls use fixed native routes to the existing Locadora
 Worker origin; no member or media state participates.
 
 ### D-025 — Dialog-based desktop title search

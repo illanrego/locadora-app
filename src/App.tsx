@@ -94,7 +94,7 @@ export default function App() {
     setError('');
     try {
       const page = creditStand
-        ? await loadCreditStand({ credit: creditStand, year, stand: nextStand, sort, locale }, signal)
+        ? await loadCreditStand({ credit: creditStand, year, stand: nextStand, sort: 'relevance', locale }, signal)
         : await loadShelf({ genres: genre.apiGenres, year, type, stand: nextStand, sort, locale }, signal);
       if (request !== shelfRequestRef.current) return;
       // Each API page is one physical stand. Additional pages stay separate in
@@ -469,14 +469,16 @@ export default function App() {
               <button type="button" onClick={() => setYearDraft((value) => clampYear(value + 1))} aria-label={locale === 'pt-BR' ? 'Próximo ano' : 'Next year'}>+</button>
               <button type="submit">{t.go}</button>
             </form>
-            <label className="sort-picker">
-              <span>{locale === 'pt-BR' ? 'Ordenar por' : 'Sort by'}</span>
-              <select value={sortDraft} onChange={(event) => setSortDraft(event.target.value as ShelfSort)}>
-                <option value="relevance">{locale === 'pt-BR' ? 'Relevância' : 'Relevance'}</option>
-                <option value="year">{locale === 'pt-BR' ? 'Ano' : 'Year'}</option>
-                <option value="rating">{locale === 'pt-BR' ? 'Avaliação' : 'Rating'}</option>
-              </select>
-            </label>
+            {!creditStand && (
+              <label className="sort-picker">
+                <span>{locale === 'pt-BR' ? 'Ordenar por' : 'Sort by'}</span>
+                <select value={sortDraft} onChange={(event) => setSortDraft(event.target.value as ShelfSort)}>
+                  <option value="relevance">{locale === 'pt-BR' ? 'Relevância' : 'Relevance'}</option>
+                  <option value="year">{locale === 'pt-BR' ? 'Ano' : 'Year'}</option>
+                  <option value="rating">{locale === 'pt-BR' ? 'Avaliação' : 'Rating'}</option>
+                </select>
+              </label>
+            )}
           </div>
         )}
 
@@ -540,7 +542,7 @@ export default function App() {
           <div className="fluorescent" aria-hidden="true" />
           <header className="shelf-heading">
             <div>
-              <p>{creditStand ? (locale === 'pt-BR' ? 'Créditos' : 'Credits') : `${t.aisle} ${String(genreIndex + 1).padStart(2, '0')} · ${year - 19}–${year}`} · {sort === 'relevance' ? (locale === 'pt-BR' ? 'Relevância' : 'Relevance') : sort === 'year' ? (locale === 'pt-BR' ? 'Ano' : 'Year') : (locale === 'pt-BR' ? 'Avaliação' : 'Rating')} · <span className={`source-badge source-${source}`}>{source === 'fixture' ? t.demo : t.live}</span></p>
+              <p>{creditStand ? (locale === 'pt-BR' ? 'Créditos' : 'Credits') : `${t.aisle} ${String(genreIndex + 1).padStart(2, '0')} · ${year - 19}–${year}`}{!creditStand && <> · {sort === 'relevance' ? (locale === 'pt-BR' ? 'Relevância' : 'Relevance') : sort === 'year' ? (locale === 'pt-BR' ? 'Ano' : 'Year') : (locale === 'pt-BR' ? 'Avaliação' : 'Rating')}</>} · <span className={`source-badge source-${source}`}>{source === 'fixture' ? t.demo : t.live}</span></p>
               <h1 id="shelf-title">{creditStand ? `${locale === 'pt-BR' ? 'Estante' : 'Stand'}: ${creditStand.name}` : genre.label[locale]}</h1>
             </div>
             {creditStand && <button type="button" className="back-to-aisle" onClick={backToAisle}>{locale === 'pt-BR' ? 'Voltar ao corredor' : 'Back to aisle'}</button>}

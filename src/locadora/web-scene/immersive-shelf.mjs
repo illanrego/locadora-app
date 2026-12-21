@@ -105,6 +105,7 @@ export function createImmersiveShelf({ container, titles = [], genre, year, type
     });
   }
   function editPlaque(field) {
+    if (field === 'sort' && !(plaqueOptions.sortChoices || []).length) return;
     closePlaqueEditor();
     const element = document.createElement('div');
     element.className = 'plaque-field-editor';
@@ -186,8 +187,11 @@ export function createImmersiveShelf({ container, titles = [], genre, year, type
         logoX += 38;
       }
     }
-    context.font = '900 17px Arial';
-    context.fillText(plaqueOptions.sortChoices.find(([value]) => value === draft.sort)?.[1] || '', 620, 164, 130);
+    const sortChoices = plaqueOptions.sortChoices || [];
+    if (sortChoices.length) {
+      context.font = '900 17px Arial';
+      context.fillText(sortChoices.find(([value]) => value === draft.sort)?.[1] || '', 620, 164, 130);
+    }
     context.fillStyle = '#9e3634'; context.fillRect(700, 125, 295, 95);
     context.fillStyle = '#fff4d1'; context.font = '900 48px Arial';
     context.fillText(plaqueOptions.go, 848, 174);
@@ -798,7 +802,11 @@ export function createImmersiveShelf({ container, titles = [], genre, year, type
           draft.ignoreStoreYear = false;
           draft.year = Math.max(1920, Math.min(new Date().getFullYear(), draft.year + (x < 278 ? -1 : 1)));
         }
-      } else if (x >= 560 && x < 700) { editPlaque('sort'); return; }
+      } else if (x >= 560 && x < 700) {
+        // A person stand carries no sort tile; that plaque region stays inert.
+        if ((plaqueOptions.sortChoices || []).length) editPlaque('sort');
+        return;
+      }
       else if (x >= 700) onConfigure?.({ ...draft });
       drawPlaque();
       return;

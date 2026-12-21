@@ -6,6 +6,12 @@ Status: desktop-local lease implementation and automated gates are green; owner 
 
 ## Resume checkpoint
 
+2026-12-21 D-024 sort amendment (owner): person stands have no sort control. The
+immersive plaque hides and ignores its sort tile, the 2D sort field is hidden,
+credit-stand requests send `sort=relevance`, and the caption omits sort; genre
+aisles keep relevance, year and rating. Web mirror landed in the web repo (empty
+sortOptionsForContext on a credit stand; the plaque hides its sort tile).
+
 2026-12-21 D-036 local tape lease complete in code:
 - The owner directed implementation of
   `docs/RENTED_TAPE_LOCAL_EXPIRY_PLAN.md` now, ahead of the prior next task to
