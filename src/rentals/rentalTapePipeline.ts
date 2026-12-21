@@ -690,9 +690,14 @@ export function offerConfirmedRentalToTapes(rental: unknown, titles: readonly Di
   void rentalTapePipeline().enqueueRental(rental, titles).catch(() => undefined);
 }
 
-/** The single return hook. Also fire-and-forget, for the same reason. */
-export function releaseReturnedTape(rentalId: string): void {
-  void rentalTapePipeline().release(rentalId).catch(() => undefined);
+/**
+ * The single return hook. Also fire-and-forget for callers that do not need to
+ * wait, but it returns the release promise so the launch expiry pass can keep
+ * hydration gated until the torrent and manifest row are actually gone. It never
+ * rejects: a failed release is still a finished return for the caller.
+ */
+export function releaseReturnedTape(rentalId: string): Promise<void> {
+  return rentalTapePipeline().release(rentalId).then(() => undefined, () => undefined);
 }
 
 let hydration: TapeHydration | null = null;

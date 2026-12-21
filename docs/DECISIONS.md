@@ -588,7 +588,8 @@ deadline is `addedAt + current days`. Invalid dates never cause deletion. Every
 non-returned manifest state participates. On launch, due tapes are shown before
 hydration: renew stores `now + current days`, return uses the existing local
 `releaseReturnedTape` path, and closing the warning returns every unresolved
-row. No timer, Rust change, new native command, diagnostics variant, dependency,
+row; hydration stays gated until that local release promise settles so it cannot
+re-register a torrent being removed. No timer, Rust change, new native command, diagnostics variant, dependency,
 member call or server rental mutation is part of this flow; the server rental
 row remains untouched.
 

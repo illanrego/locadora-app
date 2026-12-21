@@ -72,6 +72,7 @@ beforeEach(() => {
   window.localStorage.clear();
   launch.readManifest.mockResolvedValue(manifest());
   launch.hydrate.mockResolvedValue({ status: 'skipped' });
+  launch.release.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -157,6 +158,44 @@ describe('launch-only rented-tape expiry', () => {
     expect(screen.queryByRole('dialog', { name: 'Fitas com prazo vencido' })).not.toBeInTheDocument();
     expect(launch.release).not.toHaveBeenCalled();
     expect(launch.returnMemberRental).not.toHaveBeenCalled();
+  });
+
+  it('keeps hydration gated until a pending local removal settles', async () => {
+    let finishRelease: () => void = () => undefined;
+    launch.release.mockReturnValue(new Promise<void>((resolve) => { finishRelease = resolve; }));
+    launch.readManifest.mockResolvedValue(manifest(tape()));
+    const user = userEvent.setup();
+    render(<App />);
+
+    const dialog = await screen.findByRole('dialog', { name: 'Fitas com prazo vencido' });
+    await user.click(within(dialog).getByRole('button', { name: 'Devolver' }));
+    expect(launch.release).toHaveBeenCalledWith('rental-a');
+
+    // The manifest row is still present until release() finishes; hydrating now
+    // would re-attach the very torrent being removed.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(launch.hydrate).not.toHaveBeenCalled();
+
+    finishRelease();
+    await waitFor(() => expect(launch.hydrate).toHaveBeenCalledOnce());
+  });
+
+  it('keeps hydration gated while a dismissed dialog is releasing its remaining rows', async () => {
+    let finishRelease: () => void = () => undefined;
+    launch.release.mockReturnValue(new Promise<void>((resolve) => { finishRelease = resolve; }));
+    launch.readManifest.mockResolvedValue(manifest(tape()));
+    const user = userEvent.setup();
+    render(<App />);
+
+    const dialog = await screen.findByRole('dialog', { name: 'Fitas com prazo vencido' });
+    await user.click(within(dialog).getByRole('button', { name: 'Fechar e devolver as fitas restantes' }));
+    expect(screen.queryByRole('dialog', { name: 'Fitas com prazo vencido' })).not.toBeInTheDocument();
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(launch.hydrate).not.toHaveBeenCalled();
+
+    finishRelease();
+    await waitFor(() => expect(launch.hydrate).toHaveBeenCalledOnce());
   });
 
   it('resolves a manifest read failure quietly and still hydrates', async () => {

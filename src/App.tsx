@@ -38,6 +38,7 @@ type Panel = 'basket' | 'saved' | 'account' | null;
 type TapeExpiryState =
   | { status: 'checking' }
   | { status: 'due'; tapes: DueTape[] }
+  | { status: 'releasing' }
   | { status: 'resolved' };
 
 function clampYear(value: number): number {
@@ -163,19 +164,23 @@ export default function App() {
   };
 
   const returnDueTape = (due: DueTape) => {
-    releaseReturnedTape(due.tape.rentalId);
     clearTapeLease(due.tape.infoHash);
-    removeDueTape(due.tape.infoHash);
+    // Keep the row (and the hydration gate) until the local removal has really
+    // finished: hydration must never re-register a torrent that is being removed.
+    void releaseReturnedTape(due.tape.rentalId).then(() => removeDueTape(due.tape.infoHash));
   };
 
   const closeTapeExpiry = () => {
-    if (tapeExpiry.status === 'due') {
-      for (const due of tapeExpiry.tapes) {
-        releaseReturnedTape(due.tape.rentalId);
-        clearTapeLease(due.tape.infoHash);
-      }
+    if (tapeExpiry.status !== 'due') return;
+    const remaining = tapeExpiry.tapes;
+    for (const due of remaining) clearTapeLease(due.tape.infoHash);
+    if (!remaining.length) {
+      setTapeExpiry({ status: 'resolved' });
+      return;
     }
-    setTapeExpiry({ status: 'resolved' });
+    setTapeExpiry({ status: 'releasing' });
+    void Promise.all(remaining.map((due) => releaseReturnedTape(due.tape.rentalId)))
+      .then(() => setTapeExpiry({ status: 'resolved' }));
   };
 
   const visiblePages = pages;

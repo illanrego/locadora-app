@@ -24,19 +24,21 @@ Status: desktop-local lease implementation and automated gates are green; owner 
   tapes or disabled automatic return resolve without the expiry manifest read;
   otherwise it reads the manifest, computes due rows and holds hydration behind
   `TapeExpiryDialog`. Renew stores `now + current days`; Return and dialog close
-  call the existing fire-and-forget `releaseReturnedTape` local path and clear
-  renewal entries. A manifest read failure resolves quietly. No member/server
-  API participates, so the server rental row remains open.
+  clear renewal entries and keep hydration gated until the local
+  `releaseReturnedTape` promise (now returned from the existing hook, existing
+  callers still ignoring it) settles, so hydration can never re-register a
+  torrent that is being removed. A manifest read failure resolves quietly. No
+  member/server API participates, so the server rental row remains open.
 - Choices the brief left open: a deadline is due inclusively at `now`; a valid
   map's pruning is persisted while corrupt non-object/JSON storage is left
   untouched; renewal prioritizes the renewed hash and then retains up to nine
   other valid entries; ISO values must begin with a full date and `T` and be
   parseable, while newly written values are canonical UTC ISO strings; storage
   failure keeps the tape in this session and can prompt again next launch;
-  per-row return and close release are considered resolved after invoking the
-  required fire-and-forget hook, not after its private async engine work; the
-  dialog uses one compact list and existing button/modal styling plus only the
-  minimal row layout CSS.
+  per-row return and close release settle before expiry resolves and hydration
+  resumes (two tests pin the gate with a deferred release); the dialog uses one
+  compact list and existing button/modal styling plus only the minimal row
+  layout CSS.
 - Exact validation:
   - `npx vitest run test/tapeLease.test.ts test/tapeExpiryLaunch.test.tsx
     test/tapeSettings.test.ts test/tapeSettingsControls.test.tsx`: exit 0; Test
