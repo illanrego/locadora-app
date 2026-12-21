@@ -370,8 +370,20 @@ footer { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem
 .tape-settings-group label { color: var(--yellow); font: 800 .6rem/1.3 "Courier New", monospace; letter-spacing: .04em; text-transform: uppercase; }
 .settings-drawer .tape-settings-group label.tape-settings-toggle { grid-column: 1 / -1; display: flex; align-items: center; gap: .5rem; color: var(--cream); font: 700 .68rem/1.35 "Courier New", monospace; letter-spacing: 0; text-transform: none; cursor: pointer; }
 .tape-settings-toggle input { width: 20px; height: 20px; flex: none; accent-color: var(--yellow); }
+.tape-settings-group > input[type='number'] { width: 100%; min-height: 38px; padding: .45rem; border: 2px solid #3f526b; color: var(--cream); background: #080d15; font: 700 .7rem "Courier New", monospace; }
+.tape-settings-group > input[type='number']:disabled { opacity: .45; }
 .tape-settings-hint, .tape-settings-note { grid-column: 1 / -1; margin: 0 0 .15rem; color: var(--muted); font-size: .6rem; line-height: 1.4; }
 .tape-settings-note { margin-top: .2rem; color: #d6ccb7; }
+.tape-expiry-modal { width: min(680px, calc(100vw - 2rem)); padding: 1.25rem; }
+.tape-expiry-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.tape-expiry-head p { margin: 0; color: var(--yellow); font: 800 .58rem "Courier New", monospace; letter-spacing: .1em; }
+.tape-expiry-head h2 { margin: .25rem 0 .75rem; }
+.tape-expiry-head > button { min-width: 42px; }
+.tape-expiry-list { display: grid; gap: .65rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.tape-expiry-list li { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .75rem; border-left: 4px solid var(--red); background: #ffffff08; }
+.tape-expiry-list li > span:first-child { display: grid; gap: .2rem; }
+.tape-expiry-list small { color: var(--muted); }
+.tape-expiry-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
 .return-review { padding: .8rem; border: 2px solid var(--yellow); background: #172c4966; }
 .return-review h3 { margin-top: 0; color: var(--yellow); }
 .return-review > p { margin: 0 0 .8rem; color: #d6ccb7; font-size: .75rem; line-height: 1.5; }

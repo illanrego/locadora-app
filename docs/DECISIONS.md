@@ -573,6 +573,25 @@ is no longer read: it could not say which resource it had settled, so the
 configuration itself decides. The read-only Stremio import and the manual add
 path still record nothing (D-011).
 
+### D-036 — Desktop-local rented-tape lease
+
+Accepted 2026-12-21 by owner direction, ahead of the prior live-acceptance next
+task. Retained tapes use a launch-only desktop-local lease: seven days by
+default, configurable from 1–365 days under `locadora.tapes.days`. Automatic
+return defaults on under `locadora.tapes.autoReturn` and may be switched off.
+Either that switch or the rented-tape master switch being off skips the entire
+expiry pass, including its manifest read.
+
+The manifest schema and native store remain unchanged. A valid renewal deadline
+is held in the bounded localStorage map `locadora.tapes.due`; otherwise the
+deadline is `addedAt + current days`. Invalid dates never cause deletion. Every
+non-returned manifest state participates. On launch, due tapes are shown before
+hydration: renew stores `now + current days`, return uses the existing local
+`releaseReturnedTape` path, and closing the warning returns every unresolved
+row. No timer, Rust change, new native command, diagnostics variant, dependency,
+member call or server rental mutation is part of this flow; the server rental
+row remains untouched.
+
 ## Non-negotiable boundaries
 
 - The public Locadora repository remains unchanged and contains no playback,

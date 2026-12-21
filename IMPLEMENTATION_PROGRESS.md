@@ -1,10 +1,59 @@
 # Implementation progress
 
-Last updated: 2026-11-08
-Current milestone: D-034 rented tapes P10 + live acceptance defect fixed (engine origin)
-Status: P10 automated checks green; first real engine run exposed a trailing-slash origin mismatch that blocked every download, now fixed and re-gated — real download/seeding acceptance still pending
+Last updated: 2026-12-21
+Current milestone: D-036 rented-tape local expiry lease
+Status: desktop-local lease implementation and automated gates are green; owner visual/runtime acceptance is pending
 
 ## Resume checkpoint
+
+2026-12-21 D-036 local tape lease complete in code:
+- The owner directed implementation of
+  `docs/RENTED_TAPE_LOCAL_EXPIRY_PLAN.md` now, ahead of the prior next task to
+  relaunch and accept the D-034 tail-resume fix against the real engine.
+- `src/rentals/tapeLease.ts` is the pure, injected-clock/storage lease module.
+  It reads and prunes the bounded `locadora.tapes.due` renewal map against the
+  current manifest, falls back to `addedAt + days`, treats an invalid `addedAt`
+  as not due, ignores `returned`, and provides renew/clear operations without
+  throwing or deleting on malformed storage.
+- `tapeSettings.ts` now owns `days` (integer 1–365, default 7) and `autoReturn`
+  (boolean, default true). The Settings tape group adds only the approved
+  automatic-return checkbox and period input, keeps GB/ratio/peer-port placement
+  unchanged, re-reads before every write, reverts invalid drafts, and disables
+  the period only while automatic return is off.
+- `App.tsx` performs one launch-only settings gate before hydration. Disabled
+  tapes or disabled automatic return resolve without the expiry manifest read;
+  otherwise it reads the manifest, computes due rows and holds hydration behind
+  `TapeExpiryDialog`. Renew stores `now + current days`; Return and dialog close
+  call the existing fire-and-forget `releaseReturnedTape` local path and clear
+  renewal entries. A manifest read failure resolves quietly. No member/server
+  API participates, so the server rental row remains open.
+- Choices the brief left open: a deadline is due inclusively at `now`; a valid
+  map's pruning is persisted while corrupt non-object/JSON storage is left
+  untouched; renewal prioritizes the renewed hash and then retains up to nine
+  other valid entries; ISO values must begin with a full date and `T` and be
+  parseable, while newly written values are canonical UTC ISO strings; storage
+  failure keeps the tape in this session and can prompt again next launch;
+  per-row return and close release are considered resolved after invoking the
+  required fire-and-forget hook, not after its private async engine work; the
+  dialog uses one compact list and existing button/modal styling plus only the
+  minimal row layout CSS.
+- Exact validation:
+  - `npx vitest run test/tapeLease.test.ts test/tapeExpiryLaunch.test.tsx
+    test/tapeSettings.test.ts test/tapeSettingsControls.test.tsx`: exit 0; Test
+    Files 4 passed (4), Tests 28 passed (28).
+  - `npm run typecheck`: exit 0.
+  - `git diff --check`: exit 0.
+  - `npm run check`: exit 0; TypeScript clean; Test Files 59 passed (59), Tests
+    470 passed (470); Vite built 208 modules with only the existing large-chunk
+    advisory.
+- No browser/GUI automation, manual visual check, live engine test, Rust/native
+  build, dependency, timer, manifest-schema, diagnostics, playback, queue,
+  admission, member API or server rental change was made. No push or history
+  rewrite.
+- **Next task:** owner visual/runtime acceptance of D-036: verify the two new
+  Settings controls in PT/EN, launch once with a due tape, renew one row, return
+  one row, and dismiss with one row remaining; confirm hydration/playback resumes
+  afterward and the account's server rental remains untouched.
 
 2026-11-08 D-034 second live run — Clube da Luta "failed" while its bytes were complete:
 - The download itself succeeded: the whole 3-file torrent is on disk

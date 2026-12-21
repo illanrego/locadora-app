@@ -6,6 +6,7 @@ import type { CreditStandSelection } from './locadora/creditStands';
 import { SidePanel } from './components/SidePanel';
 import { MediaSettings } from './components/MediaSettings';
 import { TapeSettingsGroup } from './components/TapeSettingsGroup';
+import { TapeExpiryDialog } from './components/TapeExpiryDialog';
 import { TitleInspection } from './components/TitleInspection';
 import { VhsTape } from './components/VhsTape';
 import { WatchFlow } from './components/WatchFlow';
@@ -18,7 +19,10 @@ import { readImmersiveEnabled, writeImmersiveEnabled } from './locadora/immersiv
 import { readAllSeriesProgress, readLocalSeriesEpisodes } from './locadora/localCache';
 import { episodeLabel, nextEpisode, type BoundedEpisode } from './media/seriesEpisodes';
 import { hasLocalSavedTitle, readLocalSavedCollections, setLocalSavedTitle, writeLocalSavedCollections, type SavedCollection } from './member/localSaved';
-import { hydrateRetainedTapes } from './rentals/rentalTapePipeline';
+import { hydrateRetainedTapes, releaseReturnedTape } from './rentals/rentalTapePipeline';
+import { readTapeManifest } from './platform/tape';
+import { clearTapeLease, findDueTapes, renewTapeLease, type DueTape } from './rentals/tapeLease';
+import { readTapeSettings } from './rentals/tapeSettings';
 import './styles.css';
 
 const ImmersiveShelf = lazy(() => import('./components/ImmersiveShelf'));
@@ -31,6 +35,10 @@ function readShelfSort(): ShelfSort {
 }
 
 type Panel = 'basket' | 'saved' | 'account' | null;
+type TapeExpiryState =
+  | { status: 'checking' }
+  | { status: 'due'; tapes: DueTape[] }
+  | { status: 'resolved' };
 
 function clampYear(value: number): number {
   return Math.min(new Date().getFullYear(), Math.max(1920, Math.round(value)));
@@ -72,6 +80,7 @@ export default function App() {
   const [immersiveStand, setImmersiveStand] = useState(0);
   const [immersiveReady, setImmersiveReady] = useState(false);
   const [immersiveError, setImmersiveError] = useState('');
+  const [tapeExpiry, setTapeExpiry] = useState<TapeExpiryState>({ status: 'checking' });
   const shelfRequestRef = useRef(0);
   const inspectionRequestRef = useRef(0);
   const yearPickerRef = useRef<HTMLDivElement>(null);
@@ -109,14 +118,65 @@ export default function App() {
     return () => controller.abort();
   }, [fetchPage]);
 
+  // The launch-only local lease pass resolves before retained tapes hydrate.
+  // Either switch being off deliberately skips even the manifest read.
+  useEffect(() => {
+    let current = true;
+    const settings = readTapeSettings();
+    if (!settings.enabled || !settings.autoReturn) {
+      setTapeExpiry({ status: 'resolved' });
+      return () => { current = false; };
+    }
+
+    void readTapeManifest()
+      .then((manifest) => {
+        if (!current) return;
+        const tapes = findDueTapes(manifest, settings.days);
+        setTapeExpiry(tapes.length > 0 ? { status: 'due', tapes } : { status: 'resolved' });
+      })
+      .catch(() => {
+        if (current) setTapeExpiry({ status: 'resolved' });
+      });
+    return () => { current = false; };
+  }, []);
+
   // P8: once the app has settled (shelf ready or its request failed), re-attach
   // the tapes kept on this device so they play from disk and seed again. One
   // quiet, non-blocking step per session: with the master switch off or an empty
   // manifest it starts no engine at all (`tapeHydration.ts`).
   useEffect(() => {
-    if (status === 'loading') return;
+    if (status === 'loading' || tapeExpiry.status !== 'resolved') return;
     void hydrateRetainedTapes();
-  }, [status]);
+  }, [status, tapeExpiry.status]);
+
+  const removeDueTape = (infoHash: string) => {
+    setTapeExpiry((current) => {
+      if (current.status !== 'due') return current;
+      const tapes = current.tapes.filter((due) => due.tape.infoHash !== infoHash);
+      return tapes.length > 0 ? { status: 'due', tapes } : { status: 'resolved' };
+    });
+  };
+
+  const renewDueTape = (due: DueTape) => {
+    renewTapeLease(due.tape.infoHash, readTapeSettings().days);
+    removeDueTape(due.tape.infoHash);
+  };
+
+  const returnDueTape = (due: DueTape) => {
+    releaseReturnedTape(due.tape.rentalId);
+    clearTapeLease(due.tape.infoHash);
+    removeDueTape(due.tape.infoHash);
+  };
+
+  const closeTapeExpiry = () => {
+    if (tapeExpiry.status === 'due') {
+      for (const due of tapeExpiry.tapes) {
+        releaseReturnedTape(due.tape.rentalId);
+        clearTapeLease(due.tape.infoHash);
+      }
+    }
+    setTapeExpiry({ status: 'resolved' });
+  };
 
   const visiblePages = pages;
   const visibleTitles = useMemo(() => visiblePages.flatMap((page) => page.titles), [visiblePages]);
@@ -550,6 +610,15 @@ export default function App() {
           onWatchEpisode={(episode) => { setWatchSelection({ title: selected, episode }); closeInspection(); }}
           onCreditPerson={openCredit}
           onClose={closeInspection}
+        />
+      )}
+      {tapeExpiry.status === 'due' && (
+        <TapeExpiryDialog
+          locale={locale}
+          tapes={tapeExpiry.tapes}
+          onRenew={renewDueTape}
+          onReturn={returnDueTape}
+          onClose={closeTapeExpiry}
         />
       )}
       {titleSearchOpen && <TitleSearch locale={locale} onClose={() => setTitleSearchOpen(false)} onInspect={inspectTitle} onOpenPerson={openCredit} />}

@@ -15,7 +15,21 @@ function persistTapeSettings(patch: Partial<TapeSettings>): TapeSettings {
 
 export function TapeSettingsGroup({ locale }: TapeSettingsGroupProps) {
   const pt = locale === 'pt-BR';
-  const [settings, setSettings] = useState<TapeSettings>(() => readTapeSettings());
+  const initial = readTapeSettings();
+  const [settings, setSettings] = useState<TapeSettings>(initial);
+  const [daysDraft, setDaysDraft] = useState(String(initial.days));
+
+  function commitDays() {
+    const raw = daysDraft.trim();
+    const parsed = raw === '' ? Number.NaN : Number(raw);
+    if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > 365) {
+      setDaysDraft(String(settings.days));
+      return;
+    }
+    const accepted = persistTapeSettings({ days: parsed });
+    setSettings(accepted);
+    setDaysDraft(String(accepted.days));
+  }
 
   return (
     <fieldset className="tape-settings-group">
@@ -34,6 +48,41 @@ export function TapeSettingsGroup({ locale }: TapeSettingsGroupProps) {
         {settings.enabled
           ? (pt ? 'Baixa e compartilha enquanto a Locadora está aberta.' : 'Downloads and shares while Locadora is open.')
           : (pt ? 'Desligado: nada é baixado nem compartilhado.' : 'Off: nothing is downloaded or shared.')}
+      </p>
+      <label className="tape-settings-toggle" htmlFor="tape-setting-auto-return">
+        <input
+          id="tape-setting-auto-return"
+          type="checkbox"
+          checked={settings.autoReturn}
+          onChange={(event) => setSettings(persistTapeSettings({ autoReturn: event.target.checked }))}
+        />
+        <span>{pt ? 'Devolver automaticamente' : 'Return automatically'}</span>
+      </label>
+      <label htmlFor="tape-setting-days">
+        {pt ? 'Prazo da locação (dias)' : 'Rental period (days)'}
+      </label>
+      <input
+        id="tape-setting-days"
+        type="number"
+        min={1}
+        max={365}
+        step={1}
+        inputMode="numeric"
+        value={daysDraft}
+        disabled={!settings.autoReturn}
+        aria-describedby="tape-setting-expiry-hint"
+        onChange={(event) => setDaysDraft(event.target.value)}
+        onBlur={commitDays}
+        onKeyDown={(event) => { if (event.key === 'Enter') commitDays(); }}
+      />
+      <p id="tape-setting-expiry-hint" className="tape-settings-hint">
+        {settings.autoReturn
+          ? (pt
+            ? 'Depois do prazo, a fita é devolvida e apagada ao abrir a Locadora.'
+            : 'After the period, the tape is returned and deleted when Locadora opens.')
+          : (pt
+            ? 'Desligado: as fitas ficam neste aparelho até você devolver.'
+            : 'Off: tapes stay on this device until you return them.')}
       </p>
       {/* Ratio and peer-port controls are intentionally hidden pending an
           owner-approved placement; their tapeSettings keys remain unchanged. */}

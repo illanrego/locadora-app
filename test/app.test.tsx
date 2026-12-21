@@ -137,7 +137,7 @@ describe('accessible Locadora shelf', () => {
     expect(screen.getByRole('button', { name: 'Quick Watch automático' })).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('keeps the settings drawer free of the native player banner and exposes only the tape master switch', async () => {
+  it('keeps the settings drawer free of the native player banner and exposes only the approved tape controls', async () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByRole('button', { name: 'Ajustes' }));
@@ -146,6 +146,8 @@ describe('accessible Locadora shelf', () => {
     expect(drawer).not.toHaveTextContent(/Player:/i);
     expect(drawer).not.toHaveTextContent(/Copyright|mpv\/MPlayer\/mplayer2/i);
     expect(within(drawer).getByRole('checkbox', { name: 'Baixar e guardar fitas alugadas' })).toBeInTheDocument();
+    expect(within(drawer).getByRole('checkbox', { name: 'Devolver automaticamente' })).toBeInTheDocument();
+    expect(within(drawer).getByRole('spinbutton', { name: 'Prazo da locação (dias)' })).toBeInTheDocument();
     expect(within(drawer).queryByLabelText('Espaço para fitas (GB)')).not.toBeInTheDocument();
     expect(within(drawer).queryByLabelText('Proporção de envio')).not.toBeInTheDocument();
     expect(within(drawer).queryByLabelText('Porta de pares')).not.toBeInTheDocument();
