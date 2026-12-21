@@ -15,10 +15,10 @@ const mocks = vi.hoisted(() => ({
   controller: null as unknown as StremioVideoController,
   resolve: vi.fn(), subtitles: vi.fn(), configuration: vi.fn(), setWatched: vi.fn(),
   readEpisodes: vi.fn(), readProgress: vi.fn(),
-  tapeRead: vi.fn(), tapeEnsure: vi.fn(),
+  tapeRead: vi.fn(), tapeEnsure: vi.fn(), tapeRequest: vi.fn(),
 }));
 vi.mock('../src/platform/tape', () => ({
-  readTapeManifest: mocks.tapeRead, ensureTapeEngine: mocks.tapeEnsure,
+  readTapeManifest: mocks.tapeRead, ensureTapeEngine: mocks.tapeEnsure, requestTapeEngine: mocks.tapeRequest,
   TAPE_ENGINE_ORIGIN: 'http://127.0.0.1:11472',
 }));
 vi.mock('../src/media/useStremioVideo', () => ({ useStremioVideo: () => mocks.controller }));
@@ -81,6 +81,7 @@ beforeEach(() => {
   mocks.readProgress.mockResolvedValue(null);
   mocks.tapeRead.mockResolvedValue({ version: 1, tapes: [] });
   mocks.tapeEnsure.mockResolvedValue('http://127.0.0.1:11472');
+  mocks.tapeRequest.mockResolvedValue({ status: 200, body: '{}', contentType: 'application/json' });
   mocks.controller = {
     viewportRef: { current: null }, containerRef: { current: null }, state: { ...initialState }, load: vi.fn().mockResolvedValue(undefined),
     unload: vi.fn(), setPaused: vi.fn(), seekRelative: vi.fn(), seekTo: vi.fn(), setFullscreen: vi.fn(),
@@ -142,6 +143,19 @@ describe('finished tape playback branch', () => {
       { url: `http://127.0.0.1:11472/${syntheticTape.infoHash}/7` }, 0,
     ));
     expect(mocks.resolve).not.toHaveBeenCalled();
+  });
+
+  it('silently uses the normal stream when the tape engine has not registered the tape', async () => {
+    mocks.tapeRead.mockResolvedValue({ version: 1, tapes: [syntheticTape] });
+    mocks.tapeRequest.mockResolvedValueOnce({ status: 404, body: '{}', contentType: 'application/json' });
+    mount();
+    await waitFor(() => expect(mocks.resolve).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mocks.controller.load).toHaveBeenCalledWith(
+      { url: 'https://media.example.invalid/first' }, 0,
+    ));
+    expect(mocks.controller.load).not.toHaveBeenCalledWith(expect.objectContaining({
+      url: `http://127.0.0.1:11472/${syntheticTape.infoHash}/7`,
+    }), expect.anything());
   });
 
   it.each(['absent', 'queued', 'resolving', 'downloading', 'failed', 'returned', 'unverified',

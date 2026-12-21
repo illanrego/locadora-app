@@ -1,5 +1,6 @@
 import { externalId, type DiscoveryTitle } from '../domain/content';
-import { ensureTapeEngine, readTapeManifest, TAPE_ENGINE_ORIGIN } from '../platform/tape';
+import { ensureTapeEngine, readTapeManifest, requestTapeEngine, TAPE_ENGINE_ORIGIN } from '../platform/tape';
+import { readTapeSettings } from '../rentals/tapeSettings';
 import { normalizeManifest } from '../rentals/tapeManifest';
 import { episodeVideoId, type BoundedEpisode } from './seriesEpisodes';
 import type { StreamCandidate } from './types';
@@ -38,8 +39,15 @@ export async function resolveReadyTape(
     const tape = manifest.tapes.find((row) => contentKeys.includes(row.contentId)
       && (row.state === 'ready' || row.state === 'seeding'));
     if (!tape) return null;
+    if (!readTapeSettings().enabled) return null;
     await ensureTapeEngine();
     if (signal?.aborted) return null;
+    // Only commit to the local file when the engine actually holds the torrent
+    // (hydration re-registers rows after launch). A 404 here would otherwise
+    // dispatch a dead URL to mpv instead of silently using the normal stream.
+    const stats = await requestTapeEngine(`${TAPE_ENGINE_ORIGIN}/${tape.infoHash}/${tape.fileIdx}/stats.json`, 'GET')
+      .catch(() => null);
+    if (signal?.aborted || !stats || stats.status !== 200) return null;
     return {
       stableId: `tape:${tape.infoHash}:${tape.fileIdx}`,
       addonId: 'local-tape',
