@@ -522,7 +522,7 @@ impl EngineState {
         self.inner.lock().is_ok_and(|mut engine| engine.alive())
     }
 
-    fn tape_is_ready(&self) -> bool {
+    pub(crate) fn tape_is_ready(&self) -> bool {
         self.tape.lock().is_ok_and(|mut engine| engine.alive())
     }
 }

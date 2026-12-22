@@ -1,10 +1,73 @@
 # Implementation progress
 
-Last updated: 2026-12-21
-Current milestone: D-036 rented-tape local expiry lease
-Status: desktop-local lease implementation and automated gates are green; owner visual/runtime acceptance is pending
+Last updated: 2026-12-22
+Current milestone: D-034 ready-tape playback native readiness fix
+Status: native guard fix and automated gates are green; parent rebuild and owner runtime acceptance are pending
 
 ## Resume checkpoint
+
+2026-12-22 Ready-tape `player_load` readiness guard fixed:
+- `player_load` now selects readiness by the exact loopback port it was handed:
+  port 11472 requires engine B (`tape_is_ready`), while 11471 and every other
+  `127.0.0.1` port retain the existing engine-A requirement. Non-loopback and
+  unparsable descriptors remain outside this guard and still reach the existing
+  native player validation. `EngineState::is_ready` semantics are unchanged.
+- The predicate is a pure helper covered by three command tests: a 11472 load is
+  allowed with only engine B ready and rejected when engine B is down; 11471 and
+  another loopback port are rejected while engine A is down even if engine B is
+  ready; public/private non-loopback and malformed descriptors are unaffected.
+- Choices left open by the brief: the existing `tape_is_ready` method was
+  exposed only as `pub(crate)` rather than adding a second wrapper; the branch
+  uses the shared `TAPE_PORT` constant rather than repeating 11472; the new
+  fixed sanitized rejection is `The bundled tape engine stopped. Retry
+  playback.` while the engine-A string remains byte-for-byte unchanged.
+- Exact validation, run sequentially:
+  - Initial `cargo test --manifest-path src-tauri/Cargo.toml --lib` did not
+    compile because this fresh worktree lacked the ignored generated engine
+    resources. `npm install` completed, then `npm run prepare:engine` verified
+    and materialized pinned v0.16.1; the unchanged library command rerun was
+    green: `running 68 tests`, 66 passed, 0 failed, 2 ignored.
+  - `cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D
+    warnings`: exit 0 (`Finished dev profile` in 3m42s).
+  - The first `cargo test --manifest-path src-tauri/Cargo.toml` attempt hit the
+    documented intermittent `bundled_engine_lifecycle_and_conflict` startup
+    fixture (65 passed, 1 failed, 2 ignored). Its exact isolated rerun passed,
+    then the unchanged full command passed: library 66 passed, 0 failed, 2
+    ignored; main and doc tests each ran 0.
+  - `npm run check`: exit 0; TypeScript clean; Test Files 60 passed (60), Tests
+    479 passed (479); Vite built 210 modules with only the existing large-chunk
+    advisory.
+  - `cargo fmt --manifest-path src-tauri/Cargo.toml` and `git diff --check`:
+    exit 0.
+- No JS behavior, native-core URL grammar, engine binary/provenance/SBOM,
+  dependency, diagnostics union, GUI/manual playback, release build, push or
+  main-worktree change was made.
+- **Next task:** parent reviews this commit and rebuilds the release binary;
+  owner then retries a ready tape with diagnostics and confirms the flow reaches
+  mpv `GET /<hash>/<idx>` on 11472 without starting engine A.
+
+2026-12-21 Local tape playback restored properly: the canonical-key match was
+re-applied together with the missing library gate — `useStremioVideo.load` now
+passes a string `streamingServerURL` (tape-engine origin for a 11472 URL, so
+the library's probe 404s into `canPlayStream=true` and mpv gets the URL
+directly; engine A string for other URL streams) instead of `null`, which made
+`withStreamingServer` emit UNSUPPORTED_STREAM ("[object Object]"). The ready-tape
+lookup also requires the tapes master switch and a 200 from the tape engine's
+`stats.json` before committing to the local file, otherwise it silently uses the
+normal stream. Regression tests cover the member key spelling, the unregistered
+tape fallback, and both streamingServerURL cases. `npm run check` green (60
+files / 479 tests). Owner live check pending: the live mpv socket should read
+port=11472 on a ready tape.
+
+2026-12-21 Ready-tape playback key mismatch fixed: the tape manifest stores the
+member Worker's canonical key (`movie:<tmdbId>`) while `DiscoveryTitle` keys are
+`movie:tmdb:<tmdbId>`, so `resolveReadyTape` never matched a real tape and
+silently fell through to Stremio streams on every Assistir. Playback and the
+tape dashboard now match every canonical spelling (`tapeContentKeysForTitle`),
+with regression tests on both (`movie:1`, `movie:550`). Series still matches
+only the exact `tt…:S:E` episode key. The buffer readout is mpv's
+`demuxer-cache-time` and appears for local 11472 URLs too, so it is not a
+signal of which route played.
 
 2026-12-21 Saved/Carteirinha thumbnails (owner): the app's Salvos window now
 mirrors the web one — poster thumbnail per row, ＋ Assistir depois / ★ Favoritas

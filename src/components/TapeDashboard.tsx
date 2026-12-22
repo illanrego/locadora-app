@@ -33,6 +33,7 @@ import {
 import { tapeDiagnostics, type TapeDiagnostics } from '../rentals/tapeDiagnostics';
 import type { TapeState } from '../rentals/tapeManifest';
 import { readTapeSettings } from '../rentals/tapeSettings';
+import { tapeContentKeysForTitle } from '../media/tapePlayback';
 import { normalizeDiscoveryTitle } from '../domain/content';
 import { TitleThumb } from './TitleThumb';
 
@@ -113,9 +114,12 @@ export function TapeDashboard({ locale, onInspect, knownTitles = EMPTY_TITLES }:
   // explanation of retained tapes, not a fixture of the Carteirinha.
   if (!entries || entries.length === 0) return null;
 
-  const titlesByKey = new Map<string, DiscoveryTitle>(
-    knownTitles.map((title) => [title.identity.canonicalKey, title] as const),
-  );
+  // Titles are keyed by every canonical spelling: tape rows carry the member
+  // Worker's `movie:<tmdbId>`, while DiscoveryTitle uses `movie:tmdb:<tmdbId>`.
+  const titlesByKey = new Map<string, DiscoveryTitle>();
+  for (const title of knownTitles) {
+    for (const key of tapeContentKeysForTitle(title)) titlesByKey.set(key, title);
+  }
 
   return (
     <section className="member-section tape-dashboard" aria-labelledby="tape-dashboard-heading">
