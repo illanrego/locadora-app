@@ -6,16 +6,6 @@ Status: desktop-local lease implementation and automated gates are green; owner 
 
 ## Resume checkpoint
 
-2026-12-21 Ready-tape playback key mismatch fixed: the tape manifest stores the
-member Worker's canonical key (`movie:<tmdbId>`) while `DiscoveryTitle` keys are
-`movie:tmdb:<tmdbId>`, so `resolveReadyTape` never matched a real tape and
-silently fell through to Stremio streams on every Assistir. Playback and the
-tape dashboard now match every canonical spelling (`tapeContentKeysForTitle`),
-with regression tests on both (`movie:1`, `movie:550`). Series still matches
-only the exact `tt…:S:E` episode key. The buffer readout is mpv's
-`demuxer-cache-time` and appears for local 11472 URLs too, so it is not a
-signal of which route played.
-
 2026-12-21 Saved/Carteirinha thumbnails (owner): the app's Salvos window now
 mirrors the web one — poster thumbnail per row, ＋ Assistir depois / ★ Favoritas
 tabs, a "Botar na cesta" action beside Remove. The Carteirinha rows (watch
