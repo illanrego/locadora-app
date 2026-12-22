@@ -48,6 +48,8 @@ const MAX_RESOURCE_FILTERS: usize = 64;
 const MAX_STREMIO_LOCAL_STORAGE_BYTES: usize = 2 * 1024 * 1024;
 const STREMIO_ADDONS_KEY_V4: &[u8] = b"_https://app.strem.io\0\x01addons";
 const STREMIO_ADDONS_KEY_V5: &[u8] = b"_https://web.stremio.com\0\x01addons";
+const STREAMING_ENGINE_STOPPED: &str = "The bundled streaming engine stopped. Retry playback.";
+const TAPE_ENGINE_STOPPED: &str = "The bundled tape engine stopped. Retry playback.";
 
 #[derive(Default)]
 pub struct PlayerState(Mutex<Option<MpvSession>>);
@@ -1398,19 +1400,33 @@ pub fn player_load(
     state: State<'_, PlayerState>,
     engine: State<'_, crate::streaming_engine::EngineState>,
 ) -> Result<(), String> {
-    if Url::parse(&descriptor)
-        .ok()
-        .is_some_and(|url| url.host_str() == Some("127.0.0.1"))
-        && !engine.is_ready()
-    {
-        return Err("The bundled streaming engine stopped. Retry playback.".into());
-    }
+    loopback_load_guard(&descriptor, engine.is_ready(), engine.tape_is_ready())
+        .map_err(str::to_owned)?;
     let mut player = state.0.lock().map_err(|_| "Player state is unavailable")?;
     player
         .as_mut()
         .ok_or("Player is not running")?
         .load_remote(&descriptor)
         .map_err(|error| error.to_string())
+}
+
+fn loopback_load_guard(
+    descriptor: &str,
+    streaming_engine_ready: bool,
+    tape_engine_ready: bool,
+) -> Result<(), &'static str> {
+    let Some(url) = Url::parse(descriptor).ok() else {
+        return Ok(());
+    };
+    if url.host_str() != Some("127.0.0.1") {
+        return Ok(());
+    }
+    if url.port() == Some(crate::streaming_engine::TAPE_PORT) {
+        return tape_engine_ready.then_some(()).ok_or(TAPE_ENGINE_STOPPED);
+    }
+    streaming_engine_ready
+        .then_some(())
+        .ok_or(STREAMING_ENGINE_STOPPED)
 }
 
 #[tauri::command]
@@ -1703,6 +1719,45 @@ mod tests {
 
     fn fixture_manifest(value: Value) -> Manifest {
         serde_json::from_value(value).expect("valid official Stremio manifest fixture")
+    }
+
+    #[test]
+    fn tape_load_guard_uses_only_tape_engine_readiness() {
+        let descriptor = format!("http://127.0.0.1:11472/{}/7", "a".repeat(40));
+        assert_eq!(loopback_load_guard(&descriptor, false, true), Ok(()));
+        assert_eq!(
+            loopback_load_guard(&descriptor, true, false),
+            Err(TAPE_ENGINE_STOPPED)
+        );
+        assert_eq!(
+            loopback_load_guard(&descriptor, false, false),
+            Err(TAPE_ENGINE_STOPPED)
+        );
+    }
+
+    #[test]
+    fn non_tape_loopback_load_guard_keeps_streaming_engine_readiness() {
+        for descriptor in [
+            "http://127.0.0.1:11471/stream",
+            "http://127.0.0.1:12000/stream",
+        ] {
+            assert_eq!(
+                loopback_load_guard(descriptor, false, true),
+                Err(STREAMING_ENGINE_STOPPED)
+            );
+            assert_eq!(loopback_load_guard(descriptor, true, false), Ok(()));
+        }
+    }
+
+    #[test]
+    fn non_loopback_load_guard_does_not_require_a_bundled_engine() {
+        for descriptor in [
+            "https://media.example.invalid/video.mp4",
+            "http://192.0.2.10/video.mp4",
+            "not a URL",
+        ] {
+            assert_eq!(loopback_load_guard(descriptor, false, false), Ok(()));
+        }
     }
 
     #[test]
