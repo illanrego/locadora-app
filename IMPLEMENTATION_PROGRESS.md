@@ -2,9 +2,18 @@
 
 Last updated: 2026-12-22
 Current milestone: D-034 ready-tape playback native readiness fix
-Status: native guard fix and automated gates are green; parent rebuild and owner runtime acceptance are pending
+Status: accepted — owner live run with diagnostics on 2026-12-22 confirmed a ready
+tape plays from the 11472 local file; native guard fix, key match and library
+gate are merged on main (ec65061).
 
 ## Resume checkpoint
+
+2026-12-22 Owner runtime acceptance (diagnostics on): launch hydrated both ready
+tapes (create 200, registered 2); Assistir at 10:38:46 UTC passed the stats.json
+guard (GET 200) and then mpv pulled the tape from engine B: ranged 206 GETs on
+127.0.0.1:11472 (524 KB + 990 KB open probes, then 58.6 / 42.9 / 33.4 / 75.2 MB
+ahead reads) until the app closed at 10:39:27. Local-file playback is verified
+end-to-end; no engine-A route participated.
 
 2026-12-22 Ready-tape `player_load` readiness guard fixed:
 - `player_load` now selects readiness by the exact loopback port it was handed:
