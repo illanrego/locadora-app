@@ -6,19 +6,6 @@ Status: desktop-local lease implementation and automated gates are green; owner 
 
 ## Resume checkpoint
 
-2026-12-21 Local tape playback restored properly: the canonical-key match was
-re-applied together with the missing library gate — `useStremioVideo.load` now
-passes a string `streamingServerURL` (tape-engine origin for a 11472 URL, so
-the library's probe 404s into `canPlayStream=true` and mpv gets the URL
-directly; engine A string for other URL streams) instead of `null`, which made
-`withStreamingServer` emit UNSUPPORTED_STREAM ("[object Object]"). The ready-tape
-lookup also requires the tapes master switch and a 200 from the tape engine's
-`stats.json` before committing to the local file, otherwise it silently uses the
-normal stream. Regression tests cover the member key spelling, the unregistered
-tape fallback, and both streamingServerURL cases. `npm run check` green (60
-files / 479 tests). Owner live check pending: the live mpv socket should read
-port=11472 on a ready tape.
-
 2026-12-21 Ready-tape playback key mismatch fixed: the tape manifest stores the
 member Worker's canonical key (`movie:<tmdbId>`) while `DiscoveryTitle` keys are
 `movie:tmdb:<tmdbId>`, so `resolveReadyTape` never matched a real tape and

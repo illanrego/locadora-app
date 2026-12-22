@@ -44,22 +44,11 @@ describe('native subtitle coordination', () => {
     expect(mocks.ensure).not.toHaveBeenCalled();
     expect(mocks.torrent).not.toHaveBeenCalled();
     expect(mocks.dispatch).toHaveBeenCalledWith(expect.objectContaining({
-      commandName: 'load', commandArgs: expect.objectContaining({ stream, streamingServerURL: 'http://127.0.0.1:11472/', nativePlayer: true }),
+      commandName: 'load', commandArgs: expect.objectContaining({ stream, streamingServerURL: null, nativePlayer: true }),
     }), expect.anything());
     const tracks = [{ id: 'EMBEDDED_1', lang: 'por', label: 'Português' }];
     act(() => mocks.listeners.get('propChanged')?.('subtitlesTracks', tracks));
     expect(result.current.state.subtitlesTracks).toEqual(tracks);
-  });
-
-  it('passes a streaming server URL string for a plain add-on URL stream', async () => {
-    const { result } = renderHook(() => useStremioVideo('0.35.1'));
-    Object.defineProperty(result.current.containerRef, 'current', { configurable: true, value: document.createElement('div') });
-    const stream = { url: 'https://media.example.invalid/feature.mp4' };
-    await act(async () => { await result.current.load(stream); });
-    expect(mocks.ensure).not.toHaveBeenCalled();
-    expect(mocks.dispatch).toHaveBeenCalledWith(expect.objectContaining({
-      commandName: 'load', commandArgs: expect.objectContaining({ stream, streamingServerURL: 'http://127.0.0.1:11471/' }),
-    }), expect.anything());
   });
 
   it('preserves engine A ensure, registration, load and one bounded stall retry in order', async () => {

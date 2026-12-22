@@ -4,7 +4,6 @@ import { safeDiagnostic } from './redaction';
 import { visibleVideoBounds } from './videoBounds';
 import { StremioShellTransport } from '../platform/stremioShellTransport';
 import { STREMIO_SERVICE_URL, ensureStreamingService, ensureTorrentStream } from '../platform/stremioService';
-import { TAPE_ENGINE_ORIGIN } from '../platform/tape';
 import type { StremioPlayableStream } from './stremioStream';
 import type { StremioExtraSubtitleTrack } from './subtitleResolution';
 import {
@@ -282,15 +281,6 @@ export function useStremioVideo(reportedMpvVersion: string | null): StremioVideo
     const containerElement = containerRef.current;
     if (!video || !transport || !containerElement) throw new Error('Stremio video is not ready');
     const usesTorrent = 'infoHash' in stream;
-    // Stremio Video's withStreamingServer only accepts a `load` when
-    // `streamingServerURL` is a string; a null made every plain URL stream fail as
-    // UNSUPPORTED_STREAM. A local tape URL points at the tape engine (whose probe
-    // path does not exist, so the library falls to canPlayStream=true and hands
-    // the URL straight to mpv, never to engine A); other URL streams keep engine A.
-    const localTape = !usesTorrent
-      && typeof (stream as { url?: unknown }).url === 'string'
-      && (stream as { url: string }).url.startsWith(`${TAPE_ENGINE_ORIGIN}/`);
-    const streamingServerURL = localTape ? `${TAPE_ENGINE_ORIGIN}/` : STREMIO_SERVICE_URL;
     const startTime = Number.isFinite(startTimeMilliseconds) && startTimeMilliseconds > 0
       ? Math.round(startTimeMilliseconds)
       : 0;
@@ -331,7 +321,7 @@ export function useStremioVideo(reportedMpvVersion: string | null): StremioVideo
           hardwareDecoding: true,
           gpuVideoProcessing: false,
           assSubtitlesStyling: true,
-          streamingServerURL,
+          streamingServerURL: serviceAvailable ? STREMIO_SERVICE_URL : null,
           ...capabilities,
           // Exempts this shell's loads from the library's HTML-video subtitle
           // and audio-track limits (applied by tools/patch-native-video-playability.mjs).
